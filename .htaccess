@@ -1,0 +1,49 @@
+
+RewriteEngine On
+
+# Public OAuth deployment address; no client secrets or API keys belong here.
+SetEnv MCP_PUBLIC_ORIGIN https://elitemebli-demotest.soft-pro.biz
+
+# Preserve bearer authorization for the public OAuth MCP endpoint under FastCGI.
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# --- БЛОК 1: БЕЗОПАСНОСТЬ (Файлы и папки) ---
+
+# Запрещаем доступ к конфигам, логам, бекапам и системным файлам
+<FilesMatch "^\.env|^\.git|^\.ht|composer\.(json|lock)|package(-lock)?\.json$|web\.config$|\.(log|bak|sql|swp|dist)$">
+    # <IfModule mod_authz_core.c>
+        Require all denied
+    # </IfModule>
+    # <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    # </IfModule>
+</FilesMatch>
+
+# Запрет доступа к папкам (включая _gsdata_ и .git и .env). Tpl/ — шаблоны, PHP читает их с диска, по ссылке они не нужны
+RewriteRule ^(_gsdata_|\.git|\.env|Tpl/) - [F,L]
+
+
+# --- БЛОК 2: CORS ЗАГОЛОВКИ ---
+
+Header always set Access-Control-Allow-Origin "*"
+Header always set Access-Control-Allow-Methods "GET, POST, OPTIONS"
+Header always set Access-Control-Allow-Headers "Content-Type,Authorization,Auth-Key,User-Auth-Key,MCP-Protocol-Version,Mcp-Session-Id,Last-Event-ID"
+Header always set Access-Control-Expose-Headers "WWW-Authenticate,Mcp-Session-Id,MCP-Protocol-Version"
+
+# Быстрый ответ на preflight-запросы OPTIONS без участия index.php
+RewriteCond %{REQUEST_METHOD} OPTIONS
+RewriteRule ^ - [R=200,L]
+
+
+# --- БЛОК 3: РОУТИНГ (index.php) ---
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_URI} !\.(json|webmanifest)$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/oauth-(protected-resource|authorization-server)(/|$) [NC]
+RewriteCond %{REQUEST_URI} !^/api/(mcp|oauth)(/|$) [NC]
+RewriteRule ^(.*[^/])$ /$1/ [L,R=301]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [L]

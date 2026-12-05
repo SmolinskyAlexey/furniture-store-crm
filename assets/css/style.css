@@ -1,0 +1,117 @@
+/* ------------------------------ */
+/* /assets/css/style.css */
+/* ------------------------------ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: #f5f7fa;
+    display: flex;
+    min-height: 100vh;
+}
+
+.hidden {
+    display: none !important;
+    visibility: hidden !important;
+}
+
+.width-100 {
+    width: 100%;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.text-right {
+    text-align: right !important;
+}
+
+.fw-bold {
+    font-weight: bold !important;
+}
+
+.flex {
+    display: flex;
+}
+
+.flex-shrink {
+    flex-shrink: 0 !important;
+}
+
+.justify-content-end {
+    justify-content: flex-end;
+}
+
+.align-items-c {
+    align-items: center !important;
+}
+
+.flex-start {
+    /* странный класс, но много где используется, лучше использовать .align-items-s и .width-100 */
+    align-items: flex-start !important;
+    width: 100%;
+}
+
+/* margin */
+
+.m-t-0 {
+    margin-top: 0 !important;
+}
+
+.m-t-5 {
+    margin-top: 5px !important;
+}
+
+.m-b-5 {
+    margin-bottom: 5px !important;
+}
+
+.m-l-10 {
+    margin-left: 10px !important;
+}
+
+.m-t-10 {
+    margin-top: 10px;
+}
+
+.m-b-10 {
+    margin-bottom: 10px !important;
+}
+
+.m-b-15 {
+    margin-bottom: 15px !important;
+}
+
+/* padding */
+
+.p-15 {
+    padding: 15px;
+}
+
+.p-t-15 {
+    padding-top: 15px;
+}
+
+fieldset {
+    background: #fff;
+    border-radius: 12px;
+    padding: 15px;
+    border: 1px solid #e2e8f0;
+    position: relative;
+    margin-top: 20px;
+}
+
+fieldset legend {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1e293b;
+    position: absolute;
+    top: -13px;
+    left: 10px;
+}
+

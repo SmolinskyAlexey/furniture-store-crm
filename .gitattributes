@@ -1,0 +1,7 @@
+# Store every file byte-for-byte: the code mixes CRLF, LF and CR line endings and is deployed as-is.
+* -text
+
+# GitHub language stats: PHP files are PHP, bundled libraries are not project code.
+*.php linguist-language=PHP
+php_libs/** linguist-vendored
+vendor/** linguist-vendored

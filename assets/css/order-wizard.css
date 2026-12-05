@@ -1,0 +1,285 @@
+/* Прогресс-индикатор шагов */
+.step-label {
+    font-size: 12px;
+    color: #666;
+    text-align: center;
+    font-weight: 500;
+}
+
+/* Поиск по товарам */
+.category-bar {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-direction: column;
+    margin-bottom: 10px;
+}
+
+.search-container {
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.product-search-bar {
+    position: relative;
+}
+
+.search-bar {
+    position: relative;
+}
+
+.search-input-with-clear {
+    width: 100%;
+    padding: 8px 35px 8px 10px;
+    /* место под "×" и иконку */
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.clear-btn {
+    top: 8px;
+    position: absolute;
+    right: 35px;
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    color: #888;
+    display: none;
+    /* по умолчанию скрыта */
+}
+
+.search-btn {
+    top: 6px;
+    position: absolute;
+    right: 8px;
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    color: #555;
+}
+
+/* Категории товаров */
+.category-tabs {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    max-width: 100%;
+    width: 100%;
+}
+
+.category-tab {
+    padding: 8px 16px;
+    border: 2px solid #e1e5e9;
+    border-radius: 20px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.category-tab:hover {
+    border-color: #2563eb;
+}
+
+.category-tab.active {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+/* Карточки товаров */
+.product-grid {
+    display: grid;
+    grid-template-columns:1fr;
+    gap: 12px;
+    max-height: 90%;
+    padding-right: 5px;
+}
+
+.product-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 2px solid #e1e5e9;
+    border-radius: 10px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.product-card:hover {
+    border-color: #2563eb;
+    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.1);
+}
+
+.product-card.selected {
+    border-color: #4CAF50;
+    background: #f8fff8;
+}
+
+.product-card-right-container {
+    display: table-column;
+    align-items: flex-start;
+}
+
+.product-card-right-container-block {
+    display: flex;
+    align-items: center;
+}
+
+.product-image {
+    font-size: 32px;
+    width: 50px;
+    text-align: center;
+    flex-shrink: 0;
+    display: none /*Самый простой вариант - убрать исп картинки пока тут временно , в место текст цену - выводить инпут..*/;
+}
+
+.product-info {
+    flex: 1;
+}
+
+.product-name {
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: #333;
+}
+
+.product-details {
+    font-size: 12px;
+    color: #666;
+    margin-top: 4px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.product-price {
+    font-weight: bold;
+    color: #4CAF50;
+    font-size: 16px;
+    padding-right: 10px;
+    width: 100px;
+}
+
+.product-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-end;
+}
+
+.quantity-control {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.quantity-btn {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 50%;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.quantity-input {
+    width: 75px !important;
+    text-align: center;
+    border: 1px solid #e1e5e9;
+    border-radius: 4px;
+    padding: 5px;
+}
+
+.notification-card-error {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 2px solid #ff0b0b;
+    border-radius: 10px;
+    background: #ffefef;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.notification-card-success {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 2px solid #4CAF50;
+    border-radius: 10px;
+    background: #f8fff8;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.product-not-found {
+    display: flex;
+    justify-content: center;
+}
+
+.search-input {
+    flex: 1;
+    border-radius: 30px;
+}
+
+.search-input:focus {
+    border-color: #2563eb;
+    outline: none;
+}
+
+.filter-btn {
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+/* Итоговая информация */
+.summary-item {
+    margin-bottom: 15px;
+}
+
+#modalContainer {
+    z-index: 1000;
+}
+
+#modalProductSelect {
+    z-index: 1200;
+}
+
+#modalContainer .modal {
+    display: flex;
+}
+.modal-content:not(.shift-modal) input:not([type="checkbox"]) {
+    height: 40px;
+}
+
+.shift-modal textarea,
+.shift-modal input:not([type="checkbox"]) {
+    width: 100%;
+    font-size: 14px;
+}
+
+.shift-modal .checkbox-input {
+    width: 4%;
+}
+
+.modal-dialog {
+    max-height: 90%;
+    display: flex;
+    flex-direction: column;
+}

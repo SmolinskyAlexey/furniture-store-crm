@@ -1,0 +1,228 @@
+<?php
+
+namespace Helpers;
+
+class Models
+{
+     
+ 
+
+    public static function getCommonDataForTemplateReplacement($owner_type = '', int $owner_id = 0, $params = [], int $template_id = 0)
+    {
+
+        #----------------------------------------------------------------------
+        $owner_data = [];
+		
+		// Данные тек. сотрудника
+        $owner_data['cur_user_name']     = \System\Auth::$auth_user['display_name'];
+		
+		
+		// Тек. дата
+		$timestamp_for_db = time();
+		
+        $owner_data['cur_date'] = date('d.m.Y', $timestamp_for_db);
+		
+		$owner_data['cur_month'] = mb_strtolower(date('F', $timestamp_for_db), 'UTF-8');
+		$owner_data['cur_month'] = strtr($owner_data['cur_month'], [
+			'january' => 'январь',
+			'february' => 'февраль',
+			'march' => 'март',
+			'april' => 'апрель',
+			'may' => 'май',
+			'june' => 'июнь',
+			'july' => 'июль',
+			'august' => 'август',
+			'september' => 'сентябрь',
+			'october' => 'октябрь',
+			'november' => 'ноябрь',
+			'december' => 'декабрь',
+		]);
+		$owner_data['cur_month_year'] = $owner_data['cur_month'] .' '. date('Y');
+		
+		
+        #----------------------------------------------------------------------
+        return $owner_data;
+    }
+
+ 
+
+
+
+
+
+ 
+    public static function replacementTemplate($content, $item_info, array $params = [])
+    {
+
+        if (!empty($content)) {
+
+            #----------------------------------------------------------------------
+            if (empty($item_info)) {
+                $item_info = [];
+            }
+
+            $content = self::replacementTemplateSimple($content, $item_info, $params);
+
+
+
+            //-------------------------
+            $content = str_replace(array(
+                '{else}',
+                '{endl}',
+                '{{',
+                '}}',
+            ), array(
+                '<?php } else { ?>',
+                '<?php echo "\n"; ?>',
+                '<?php echo ',
+                '; ?>',
+            ), $content);
+
+
+
+            //-------------------------
+            preg_match_all('/\{if\s+(.*?)\}/', $content, $conditions);
+
+            foreach ($conditions[0] as $key => $if) {
+
+                $replace = '<?php if (' . html_entity_decode($conditions[1][$key]) . ') { ?>';
+
+                $content = str_replace($if, $replace, $content);
+            }
+            $content = str_replace('{/if}', '<?php } ?>', $content);
+
+
+
+            //-------------------------
+            preg_match_all('/\{foreach[\s][\w\$=\s\[\]]+\}/', $content, $cycles);
+
+            if (isset($cycles[0])) {
+
+                foreach ($cycles[0] as $cycle) {
+
+                    preg_match('/from=\$[\w\[\]]+/',  $cycle, $from);
+                    preg_match('/key=\$[\w]+/',       $cycle, $key);
+                    preg_match('/item=\$[\w]+/',      $cycle, $item);
+
+                    $from   = ((isset($from[0]) && isset(explode('=', $from[0])[1]) && isset(explode('=', $from[0])[1]))  ?  explode('=', $from[0])[1]  :  '');
+                    $key    = ((isset($key[0])  && isset(explode('=', $key[0])[1])  && isset(explode('=', $key[0])[1]))   ?  explode('=', $key[0])[1]   :  '');
+                    $item   = ((isset($item[0]) && isset(explode('=', $item[0])[1]) && isset(explode('=', $item[0])[1]))  ?  explode('=', $item[0])[1]  :  '');
+
+                    $replace = '<?php foreach(' . $from . ' as ';
+                    if (!empty($key)) {
+                        $replace .= $key . ' => ';
+                    }
+                    $replace .= $item . ') { ?>';
+
+                    $content = str_replace($cycle, $replace, $content);
+                }
+            }
+            $content = str_replace('{/foreach}',  '<?php } ?>',  $content);
+
+
+
+            #----------------------------------------------------------------------
+            preg_match_all('/\$[\w\[\]]+/',  $content,  $vars);
+
+            if (isset($vars[0])) {
+
+                foreach ($vars[0] as $var) {
+                    $replace = str_replace(array('[', ']'), array('[\'', '\']'), $var);
+                    $content = str_replace($var, $replace, $content);
+                }
+            }
+
+
+
+            #----------------------------------------------------------------------
+            file_put_contents(PATH . '/temp_tpl.php', $content);
+
+            extract($item_info);
+
+            ob_start();
+            include PATH . '/temp_tpl.php';
+            $content = ob_get_clean();
+
+
+
+            #----------------------------------------------------------------------
+            $content = trim($content);
+            #----------------------------------------------------------------------
+
+        }
+
+        return $content;
+    }
+
+    public static function replacementTemplateSimple($content, $item_info, array $params = [])
+    {
+        if (!empty($content)) {
+
+            if (empty($item_info)) {
+                $item_info = [];
+            }
+
+            preg_match_all('/{{\w+}}/', $content, $vars);
+
+            foreach ($vars[0] as $var) {
+
+                $item_info_key = trim($var, '{}');
+                if(strpos($item_info_key, "lang_") !== false){
+                    $item_info[$item_info_key] =  \System\Lang::getText(substr($item_info_key, 5));  
+                }
+                else if (!isset($item_info[$item_info_key]) || empty($item_info[$item_info_key])) {
+                    $item_info[$item_info_key] = '';
+                }
+
+                $content = str_replace($var, $item_info[$item_info_key], $content);
+            }
+        }
+
+        return $content;
+    }
+
+
+
+
+
+
+
+ 
+    /** functions.php - searchClientByPhoneOrName **/
+    public static function searchClientByPhoneOrName(string $search)
+    {
+        $clients = \Models\Clients::searchByNameOrPhone($search);
+
+        $res = [];
+        if (!empty($clients)) {
+            foreach ($clients as $client) {
+                $res[] = [
+                    'val' => $client['name'],
+                    'id' => $client['id'],
+                    'city' => $client['city'],
+                    'city_id' => $client['city_id']
+                ];
+            }
+        }
+
+        return $res;
+    }
+ 
+     
+     
+      
+     
+ 
+
+
+
+    
+     
+
+    
+
+
+
+
+
+}
