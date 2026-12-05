@@ -36,16 +36,28 @@ check(!str_contains($quoted, "O'Neil") && !str_contains($quoted, 'Neil"') && !st
 $sql = (new ReflectionMethod(Clients::class, 'statsSql'))->invoke(null);
 check(str_contains($sql, "`deleted_at` IS NULL") && str_contains($sql, "`isMarkedForDeletion` = 0") && str_contains($sql, "'canceled'"), 'deleted, marked for deletion and cancelled orders do not count');
 
-// An order with a phone that several old cards share goes to one predictable card
+// A new order's phone (or email) is in client cards: a card is taken silently only when it is clearly the same client
 $cards = [
 	['id' => 10, 'name' => 'Ольга', 'last_order_at' => '2025-01-10 10:00:00'],
 	['id' => 11, 'name' => 'Ольга  Петровна ', 'last_order_at' => null],
 	['id' => 12, 'name' => 'Иван', 'last_order_at' => '2026-03-01 09:00:00'],
 ];
-check(Clients::pickClient([]) === 0, 'no card with this phone');
-check(Clients::pickClient($cards, 'ольга петровна') === 11, 'the same name wins, case and spaces ignored');
-check(Clients::pickClient($cards, 'Мария') === 12, 'another name: the card with the latest order');
-check(Clients::pickClient($cards) === 12, 'no name: the card with the latest order');
-check(Clients::pickClient([['id' => 5, 'name' => 'А', 'last_order_at' => null], ['id' => 7, 'name' => 'Б', 'last_order_at' => null]]) === 5, 'no orders anywhere: the oldest card');
+$one = [['id' => 5, 'name' => 'Ольга', 'last_order_at' => null]];
+$take = static fn(int $id): array => ['id' => $id, 'ask' => false];
+$ask = ['id' => 0, 'ask' => true];
+check(Clients::resolveOrderClient([], 'Мария') === $take(0), 'no card with this phone: a new card');
+check(Clients::resolveOrderClient([], '') === $take(0), 'no card and no name: nothing to attach');
+check(Clients::resolveOrderClient($cards, 'ольга петровна') === $take(11), 'the same name wins, case and spaces ignored');
+check(Clients::resolveOrderClient($one, ' ольга ') === $take(5), 'one card with the same name');
+check(Clients::resolveOrderClient($one, 'Мария') === $ask, 'one card with another name: asked, not attached silently');
+check(Clients::resolveOrderClient($cards, 'Мария') === $ask, 'several cards, another name: asked');
+check(Clients::resolveOrderClient($one, '') === $take(5), 'no name typed, one card: that card');
+check(Clients::resolveOrderClient($cards, '  ') === $ask, 'no name typed, several cards: asked');
+check(Clients::resolveOrderClient($one, 'Мария', '5') === $take(5), 'the manager chose the card');
+check(Clients::resolveOrderClient($one, 'Мария', 'new') === $take(0), 'the manager chose a new card');
+check(Clients::resolveOrderClient($one, 'Ольга', 'new') === $take(0), 'a new card even with the same name, when chosen');
+check(Clients::resolveOrderClient($cards, '', 'new') === $ask, 'a new card needs a name: asked again');
+check(Clients::resolveOrderClient($one, 'Мария', '12') === $ask, 'a card that does not have this phone cannot be chosen');
+check(Clients::resolveOrderClient($one, 'Мария', '5 OR 1') === $ask, 'only a card id or new is accepted');
 
 echo "PASS: client status, source and debt filters\n";

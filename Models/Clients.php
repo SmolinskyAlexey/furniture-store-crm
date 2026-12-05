@@ -167,48 +167,79 @@ class Clients extends _Base_ {
 			LIMIT ' . max(1, $limit));
 	}
 
+	/** The most cards offered to the manager for one phone. */
+	public const ORDER_CANDIDATES_LIMIT = 20;
+
 	/**
-	 * The client an order with this phone belongs to. Several cards can share a phone (old duplicates):
-	 * then the card with the same name wins, else the one with the latest order, else the oldest card.
-	 * 0 when no card has this phone.
+	 * Cards an order without a chosen client may belong to: those with its phone, else those with its email.
+	 * Oldest first, with the number and date of their orders, so the manager can tell them apart.
 	 */
-	public static function findIdByPhone(string $phone, string $name = ''): int
+	public static function orderCandidates(string $phone, string $email = ''): array
 	{
 		global $SQL;
 		$phone = trim($phone);
-		if ($phone === '') {
-			return 0;
+		$email = trim($email);
+		foreach (['phone' => $phone, 'email' => $email] as $column => $value) {
+			if ($value === '') {
+				continue;
+			}
+			$live = 'o.`client_id` = cl.`id` AND o.`deleted_at` IS NULL AND o.`isMarkedForDeletion` = 0';
+			$rows = (array)$SQL->getAllResults("
+				SELECT cl.`id`, cl.`name`, cl.`phone`,
+					(SELECT COUNT(*) FROM `orders` o WHERE $live) AS orders_count,
+					(SELECT MAX(o.`created_at`) FROM `orders` o WHERE $live) AS last_order_at
+				FROM `clients` cl
+				WHERE cl.`$column` = '" . $SQL->escape($value) . "'
+				ORDER BY cl.`id` ASC
+				LIMIT " . self::ORDER_CANDIDATES_LIMIT);
+			if ($rows) {
+				return $rows;
+			}
 		}
-		$rows = (array)$SQL->getAllResults("
-			SELECT cl.`id`, cl.`name`, (SELECT MAX(o.`created_at`) FROM `orders` o WHERE o.`client_id` = cl.`id` AND o.`deleted_at` IS NULL AND o.`isMarkedForDeletion` = 0) AS last_order_at
-			FROM `clients` cl
-			WHERE cl.`phone` = '" . $SQL->escape($phone) . "'
-			ORDER BY cl.`id` ASC
-			LIMIT 50");
-		return self::pickClient($rows, $name);
+		return [];
 	}
 
-	/** @param list<array{id:mixed,name:mixed,last_order_at:mixed}> $rows cards with one phone, oldest first */
-	public static function pickClient(array $rows, string $name = ''): int
+	/**
+	 * Which card a new order without a chosen client goes to. One phone can be a family's or a contact person's,
+	 * so a card is taken silently only when it is clearly the same client: the same name, or no name typed and
+	 * a single card. Otherwise the manager decides ($choice: a card id from $cards, or 'new').
+	 *
+	 * @param list<array{id:mixed,name:mixed}> $cards from orderCandidates()
+	 * @return array{id:int, ask:bool} id 0 without ask: a new card is created (when a name is typed)
+	 */
+	public static function resolveOrderClient(array $cards, string $name, string $choice = ''): array
 	{
-		if (!$rows) {
-			return 0;
+		if (!$cards) {
+			return ['id' => 0, 'ask' => false];
 		}
-		$wanted = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $name) ?? ''));
-		if ($wanted !== '') {
-			foreach ($rows as $row) {
-				if (mb_strtolower(trim(preg_replace('/\s+/u', ' ', (string)$row['name']) ?? '')) === $wanted) {
-					return (int)$row['id'];
+		$wanted = self::sameNameKey($name);
+		$choice = trim($choice);
+		if ($choice === 'new' && $wanted !== '') {
+			return ['id' => 0, 'ask' => false];
+		}
+		if (ctype_digit($choice)) {
+			foreach ($cards as $card) {
+				if ((int)$card['id'] === (int)$choice) {
+					return ['id' => (int)$card['id'], 'ask' => false];
 				}
 			}
 		}
-		$best = $rows[0];
-		foreach ($rows as $row) {
-			if ((string)($row['last_order_at'] ?? '') > (string)($best['last_order_at'] ?? '')) {
-				$best = $row;
+		if ($wanted !== '') {
+			foreach ($cards as $card) {
+				if (self::sameNameKey((string)$card['name']) === $wanted) {
+					return ['id' => (int)$card['id'], 'ask' => false];
+				}
 			}
+		} elseif (count($cards) === 1) {
+			return ['id' => (int)$cards[0]['id'], 'ask' => false];
 		}
-		return (int)$best['id'];
+		return ['id' => 0, 'ask' => true];
+	}
+
+	/** A name compared without case and extra spaces. */
+	private static function sameNameKey(string $name): string
+	{
+		return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $name) ?? ''));
 	}
 
 	/** Gives the client the order's source when the client has none yet. */

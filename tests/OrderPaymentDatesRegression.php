@@ -40,7 +40,16 @@ namespace Models {
         public static function update($id, $values) { $GLOBALS['store']['client'] = $values; return true; }
         public static function getColumnValue($col, $where) { return $GLOBALS['client_phone'] ?? ''; }
         public static function getFullInfoCustom($where) { return null; }
-        public static function findIdByPhone($phone, $name = '') { return 0; }
+        public static function orderCandidates($phone, $email = '') {
+            $GLOBALS['store']['lookup_phone'] = $phone;
+            return $GLOBALS['candidates'] ?? [];
+        }
+        public static function resolveOrderClient($cards, $name, $choice = '') {
+            $GLOBALS['store']['resolve'] = [count($cards), $name, $choice];
+            if ($choice === 'new') return ['id' => 0, 'ask' => false];
+            if ($choice !== '') return ['id' => (int)$choice, 'ask' => false];
+            return ['id' => 0, 'ask' => $cards !== []];
+        }
         public static function insert($values) { $GLOBALS['store']['new_client'] = $values; return 77; }
         public static function fillEmptySource($id, $sourceId) { $GLOBALS['store']['client_source'] = $sourceId; }
     }
@@ -143,6 +152,15 @@ namespace {
             $_POST[$name] = 0; $_POST[$name . '_date'] = '';
         }
         if ($scenario === 'complete') $_POST['status_id'] = 3;
+        if (str_starts_with($scenario, 'client_')) {
+            // The phone is in a card with another name: the manager is asked; the answer picks the card or a new one
+            $_POST['client_id'] = 0;
+            $_POST['client_name'] = 'Мария';
+            $_POST['client_info'] = '050 123 45 67';
+            $GLOBALS['candidates'] = [['id' => 5, 'name' => 'Ольга <b>', 'phone' => '0501234567', 'orders_count' => '2', 'last_order_at' => '2026-03-01 10:00:00']];
+            if ($scenario === 'client_pick') $_POST['client_choice'] = '5';
+            if ($scenario === 'client_new') $_POST['client_choice'] = 'new';
+        }
         $GLOBALS['store'] = ['sentinel' => 'untouched'];
         $GLOBALS['cashCalls'] = 0;
         $GLOBALS['failCash'] = $scenario === 'failure';
@@ -188,6 +206,7 @@ namespace {
     $count = 0;
     foreach (['add', 'edit', 'delete', 'refund_add', 'refund_edit'] as $action) {
         $scenarios = ['zero:', 'valid:', 'failure:', 'clear:', 'complete:'];
+        if ($action === 'add') array_push($scenarios, 'client_ask:', 'client_pick:', 'client_new:');
         foreach (array_keys(\Helpers\OrderPayments::FIELDS) as $field) {
             $scenarios[] = 'missing:' . $field;
             $scenarios[] = 'invalid:' . $field;
@@ -208,12 +227,25 @@ namespace {
             check($status === 0 && is_array($result), "$action/$scenario: $raw $errors");
             $blockedDelete = $action === 'delete' && in_array($scenario, ['paid:', 'refund:', 'independent_cash:'], true);
             if (str_starts_with($scenario, 'missing:') || str_starts_with($scenario, 'invalid:')
-                || in_array($scenario, ['failure:', 'invalid_type:', 'relinked:'], true) || $blockedDelete
+                || in_array($scenario, ['failure:', 'invalid_type:', 'relinked:', 'client_ask:'], true) || $blockedDelete
                 || ($action !== 'delete' && $scenario === 'deleted:')) {
                 check($result['response']['status'] === 'error' && $result['store'] === ['sentinel' => 'untouched'] && !$result['committed'], "$action/$scenario rejects without persisting");
                 if ($scenario === 'failure:') check($result['rolled_back'], 'Partial order and first cash movement rolled back');
+                if ($scenario === 'client_ask:') {
+                    check(($result['response']['code'] ?? '') === 'client_choice' && $result['response']['can_create'] === true
+                        && $result['response']['clients'] === [['id' => 5, 'name' => 'Ольга <b>', 'phone' => '0501234567', 'orders_count' => 2, 'last_order_at' => '01.03.2026']],
+                        'Another name on a known phone: the cards are offered, no client or order is saved: ' . json_encode($result['response'], JSON_UNESCAPED_UNICODE));
+                }
             } else {
                 check($result['response']['status'] === 'ok' && $result['committed'] && !$result['rolled_back'], "$action/$scenario commits");
+                if ($scenario === 'client_pick:') {
+                    check($result['store']['resolve'] === [1, 'Мария', '5'] && $result['store']['lookup_phone'] === '0501234567'
+                        && $result['store']['order']['client_id'] === 5 && !isset($result['store']['new_client']), 'The chosen card gets the order');
+                }
+                if ($scenario === 'client_new:') {
+                    check($result['store']['order']['client_id'] === 77 && $result['store']['new_client']['name'] === 'Мария'
+                        && $result['store']['new_client']['phone'] === '0501234567', 'A new card with the typed name and phone gets the order');
+                }
                 if ($action === 'delete' && $scenario === 'unpaid:') {
                     check($result['store']['stock_removed'] === 42 && $result['store']['empty_payments_removed']
                         && $result['store']['order']['isMarkedForDeletion'] === 1, 'Unpaid order removed together with stock and empty payments');

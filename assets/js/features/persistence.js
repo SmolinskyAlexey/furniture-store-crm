@@ -37,6 +37,57 @@ window.universalHandleObjectDelete = async (objectType, objectId) => {
     setTimeout(function () { window.location.reload(); }, 500);
 }
 
+// The order's phone is in client cards with another name (one phone can be a family's): the manager picks
+// one of these cards or a new card. Resolves with a card id, 'new', or null when cancelled.
+window.chooseOrderClient = (result) => new Promise(resolve => {
+    const overlay = document.createElement('div');
+    overlay.className = 'order-client-choice';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:var(--c-overlay, rgba(16,24,40,.45));';
+    const box = document.createElement('div');
+    box.style.cssText = 'width:calc(100% - 32px);max-width:480px;max-height:80vh;overflow:auto;padding:20px;border-radius:var(--radius-lg, 12px);background:var(--c-surface, #fff);color:var(--c-text, #1c2230);box-shadow:var(--shadow-lg, none);';
+    const text = document.createElement('p');
+    text.style.cssText = 'margin:0 0 12px;';
+    text.textContent = result.error || 'Выберите карточку клиента';
+    box.appendChild(text);
+    const done = (value) => {
+        overlay.remove();
+        resolve(value);
+    };
+    const addButton = (label, className, value) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn ' + className;
+        button.style.cssText = 'display:block;width:100%;margin-top:8px;text-align:left;white-space:normal;';
+        button.textContent = label;
+        button.addEventListener('click', () => done(value));
+        box.appendChild(button);
+        return button;
+    };
+    const first = result.clients.map(card => addButton(
+        (card.name || 'Без имени') + (card.phone ? ', ' + card.phone : '') + ' — заказов: ' + (card.orders_count || 0)
+            + (card.last_order_at ? ', последний ' + card.last_order_at : ''),
+        'btn-secondary', String(card.id)))[0];
+    if (result.can_create) addButton('Создать новую карточку клиента', 'btn-primary', 'new');
+    addButton('Отмена', 'btn-secondary', null);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    if (first && first.focus) first.focus();
+});
+
+// Keeps the manager's answer in the form, so a later save attempt of the same order does not ask again
+window.setOrderClientChoice = (form, choice) => {
+    let input = form.querySelector('input[name="client_choice"]');
+    if (!input) {
+        input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'client_choice';
+        form.appendChild(input);
+    }
+    input.value = choice;
+};
+
 window.universalHandleObjectCreateOrUpdate = async (objectType, objectId, event) => {
     const is_new = (objectId == 0 || objectId == null);
     const modal = document.getElementById(is_new ? "modalAddTop" : "modalEditTop");
@@ -83,6 +134,16 @@ window.universalHandleObjectCreateOrUpdate = async (objectType, objectId, event)
             if (!accepted) return;
             form.querySelector('[name="actual_expense_date"]').value = result.cash_date;
             formData.set('actual_expense_date', result.cash_date);
+            const retry = await fetch('/ajax/' + objectType + '/', {method: 'POST', body: formData});
+            result = await retry.json();
+            if (!retry.ok) throw new Error(result.error || 'Ошибка при сохранении данных');
+        }
+
+        if (objectType === 'orders' && is_new && result.code === 'client_choice' && Array.isArray(result.clients)) {
+            const choice = await window.chooseOrderClient(result);
+            if (choice === null) return;
+            window.setOrderClientChoice(form, choice);
+            formData.set('client_choice', choice);
             const retry = await fetch('/ajax/' + objectType + '/', {method: 'POST', body: formData});
             result = await retry.json();
             if (!retry.ok) throw new Error(result.error || 'Ошибка при сохранении данных');
