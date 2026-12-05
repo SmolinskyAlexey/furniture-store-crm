@@ -154,7 +154,8 @@ class Models
 
     /**
      * Replaces each simple marker {{name}} with a call that prints its value at render time.
-     * The value is chosen as replacementTemplateSimple chose it (lang_* texts, '' for empty), but it stays data.
+     * The value is chosen as replacementTemplateSimple chose it (lang_* texts, '' for empty), but it stays data;
+     * an empty value is pasted as '' as before.
      * @return array{0: string, 1: list<string>} the template with references, and the values by index
      */
     private static function compileSimpleMarkers(string $content, $item_info): array
@@ -162,21 +163,26 @@ class Models
         $item_info = is_array($item_info) ? $item_info : [];
         $values = [];
         $indexes = [];
-        $content = preg_replace_callback('/{{(\w+)}}(\r?\n)?/', static function (array $m) use (&$values, &$indexes, $item_info): string {
+        $content = preg_replace_callback('/{{(\w+)}}/', static function (array $m) use (&$values, &$indexes, $item_info): string {
             $key = $m[1];
+            if (strpos($key, 'lang_') !== false) {
+                $value = \System\Lang::getText(substr($key, 5));
+            } else {
+                $value = empty($item_info[$key]) ? '' : $item_info[$key];
+            }
+            $value = is_scalar($value) ? (string)$value : '';
+            if ($value === '') {
+                /* An empty value was pasted as '' before; keep that, so a line break after it still follows the code before it */
+                return '';
+            }
             if (!isset($indexes[$key])) {
-                if (strpos($key, 'lang_') !== false) {
-                    $value = \System\Lang::getText(substr($key, 5));
-                } else {
-                    $value = empty($item_info[$key]) ? '' : $item_info[$key];
-                }
-                $values[] = is_scalar($value) ? (string)$value : '';
+                $values[] = $value;
                 $indexes[$key] = count($values) - 1;
             }
-            /* PHP drops one line break right after a closing tag: repeat it so the output keeps the template's line breaks */
-            $newline = $m[2] ?? '';
-            return '<?php echo \\Helpers\\Models::simpleMarkerValue(' . $indexes[$key] . '); ?>' . $newline . $newline;
+            return '<?php echo \\Helpers\\Models::simpleMarkerValue(' . $indexes[$key] . '); ' . "\x3F>";
         }, $content);
+        /* PHP drops one line break (\r\n, \n or \r) right after a closing tag; before, the value text stood there: repeat it */
+        $content = preg_replace('/(simpleMarkerValue\(\d+\); \x3F>)(\r\n|\n|\r)/', '$1$2$2', $content);
         return [$content, $values];
     }
 

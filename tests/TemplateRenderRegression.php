@@ -39,6 +39,11 @@ foreach ($evil as $value) {
 check(\Helpers\Models::replacementTemplate('{{empty}}-{{zero}}-{{missing}}-{{num}}', ['empty' => '', 'zero' => 0, 'num' => 42]) === '--' . '-42', 'empty, zero and missing values print nothing, numbers print');
 check(\Helpers\Models::replacementTemplate('<strong>{{html}}</strong>{if $n > 1} много{/if}', ['html' => 'До сплати: <b>5</b>', 'n' => 2]) === '<strong>До сплати: <b>5</b></strong> много', 'trusted HTML from the controller stays, conditions still work');
 check(\Helpers\Models::replacementTemplate("x\n{{a}}\n{{a}}\r\nend", ['a' => 'v']) === "x\nv\nv\r\nend", 'line breaks after a marker are kept, as with the old text substitution');
+check(\Helpers\Models::replacementTemplate("{{x}}\rB|{{x}}\n\rC", ['x' => 'X']) === "X\rB|X\n\rC", 'a lone \r after a marker is kept too');
+check(\Helpers\Models::replacementTemplate("{if 1}a{/if}{{missing}}\nB", []) === 'aB', 'an empty marker leaves nothing: the line break after it follows {/if} and is dropped, as before');
+check(\Helpers\Models::replacementTemplate("{{x}}{{missing}}\nB|{{missing}}{{x}}\nC", ['x' => 'X']) === "X\nB|X\nC", 'an empty marker next to a filled one keeps the old line breaks');
+eval('namespace System; class Lang { public static function getText($key) { return $key === "none" ? "" : "T:" . $key; } }');
+check(\Helpers\Models::replacementTemplate("{{lang_none}}\n{{x}}|{{lang_pay}}\nZ", ['x' => 'X']) === "X|T:pay\nZ", 'lang_ texts print, an empty one behaves as an empty value');
 $receipt = (string)file_get_contents(dirname(__DIR__) . '/Tpl/print/order_receipt.html');
 check(preg_match_all('/{{\w+}}/', $receipt) > 10 && !preg_match('/{{\s*\$|{if|{foreach/', $receipt), 'the real receipt uses simple markers only');
 @rmdir(PATH);
