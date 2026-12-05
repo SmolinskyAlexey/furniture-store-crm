@@ -40,6 +40,7 @@ namespace Models {
         public static function update($id, $values) { $GLOBALS['store']['client'] = $values; return true; }
         public static function getColumnValue($col, $where) { return $GLOBALS['client_phone'] ?? ''; }
         public static function getFullInfoCustom($where) { return null; }
+        public static function findIdByPhone($phone, $name = '') { return 0; }
         public static function insert($values) { $GLOBALS['store']['new_client'] = $values; return 77; }
         public static function fillEmptySource($id, $sourceId) { $GLOBALS['store']['client_source'] = $sourceId; }
     }

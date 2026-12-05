@@ -23,5 +23,23 @@ try {
 }
 
 check(\Helpers\Models::replacementTemplate('{{$a}}', ['a' => 'one']) . \Helpers\Models::replacementTemplate('{{$a}}', ['a' => 'two']) === 'onetwo', 'calls do not share state');
+
+// Simple markers ({{client_info}}, as in Tpl/print/order_receipt.html) print data, they never run it
+$evil = [
+	'<?php echo "EXECUTED"; ?>',
+	'{{ strtoupper("marker-exec") }}',
+	'{if 1}IF-RAN{/if}',
+	'{foreach from=$x item=$y}LOOP{/foreach}',
+	'$a[b] <?= 1+1 ?>',
+];
+foreach ($evil as $value) {
+	$out = \Helpers\Models::replacementTemplate('Клиент: {{client_info}}|{{client_info}}', ['client_info' => $value]);
+	check($out === 'Клиент: ' . $value . '|' . $value, 'order data is printed as it is, not run: ' . $out);
+}
+check(\Helpers\Models::replacementTemplate('{{empty}}-{{zero}}-{{missing}}-{{num}}', ['empty' => '', 'zero' => 0, 'num' => 42]) === '--' . '-42', 'empty, zero and missing values print nothing, numbers print');
+check(\Helpers\Models::replacementTemplate('<strong>{{html}}</strong>{if $n > 1} много{/if}', ['html' => 'До сплати: <b>5</b>', 'n' => 2]) === '<strong>До сплати: <b>5</b></strong> много', 'trusted HTML from the controller stays, conditions still work');
+check(\Helpers\Models::replacementTemplate("x\n{{a}}\n{{a}}\r\nend", ['a' => 'v']) === "x\nv\nv\r\nend", 'line breaks after a marker are kept, as with the old text substitution');
+$receipt = (string)file_get_contents(dirname(__DIR__) . '/Tpl/print/order_receipt.html');
+check(preg_match_all('/{{\w+}}/', $receipt) > 10 && !preg_match('/{{\s*\$|{if|{foreach/', $receipt), 'the real receipt uses simple markers only');
 @rmdir(PATH);
 echo "PASS: templates render in memory with the old scope, no temp file in the web root\n";

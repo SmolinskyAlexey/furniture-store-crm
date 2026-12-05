@@ -317,12 +317,14 @@ class Shifts extends _Base_ {
 			$dateToSql   = date('Y-m-d 23:59:59', strtotime($dateTo));
 
 
-		    // 1. Все движения за сегодня (по складу, если указан)
+		    // 1. Все движения за сегодня (по складу, если указан). Технический перенос остатка 25.03.2026 —
+		    // не приход и не расход: в истории и оборотах его нет, как до перехода на полный журнал
 		    $movements = $SQL->getAllResults("
 		        SELECT *
 		        FROM cash_movements
 		        WHERE created_at >= '{$dateFromSql}'
 		          AND created_at <= '{$dateToSql}'
+		          AND NOT " . \Models\CashMovements::openingTransferSql() . "
 		          AND amount != 0 
 		          " . (!empty($warehouse_id) ? "AND warehouse_id = {$warehouse_id}" : "") . "
 		        ORDER BY created_at DESC
@@ -336,6 +338,7 @@ class Shifts extends _Base_ {
 		        FROM cash_movements
 		        WHERE created_at >= '{$dateFromSql}'
 		          AND created_at <= '{$dateToSql}'
+		          AND NOT " . \Models\CashMovements::openingTransferSql() . "
 		          " . (!empty($warehouse_id) ? "AND warehouse_id = {$warehouse_id}" : "") . "
 		    ");
 
@@ -352,6 +355,7 @@ class Shifts extends _Base_ {
 		        FROM cash_movements
 		        WHERE created_at >= '{$dateFromSql}'
 		          AND created_at <= '{$dateToSql}'
+		          AND NOT " . \Models\CashMovements::openingTransferSql() . "
 		          " . (!empty($warehouse_id) ? "AND warehouse_id = {$warehouse_id}" : "") . "
 		        GROUP BY payment_method
 		        HAVING cash_in > 0 OR cash_out > 0

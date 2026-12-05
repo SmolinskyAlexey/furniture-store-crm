@@ -34,6 +34,18 @@ $quoted = Clients::getWhereSqlParts(['search' => "O'Neil\" end\\"]);
 check(!str_contains($quoted, "O'Neil") && !str_contains($quoted, 'Neil"') && !str_contains($quoted, '\\"'),'quotes and a trailing backslash cannot leave the LIKE string: ' . $quoted);
 
 $sql = (new ReflectionMethod(Clients::class, 'statsSql'))->invoke(null);
-check(str_contains($sql, "`deleted_at` IS NULL") && str_contains($sql, "'canceled'"), 'deleted and cancelled orders do not count');
+check(str_contains($sql, "`deleted_at` IS NULL") && str_contains($sql, "`isMarkedForDeletion` = 0") && str_contains($sql, "'canceled'"), 'deleted, marked for deletion and cancelled orders do not count');
+
+// An order with a phone that several old cards share goes to one predictable card
+$cards = [
+	['id' => 10, 'name' => 'Ольга', 'last_order_at' => '2025-01-10 10:00:00'],
+	['id' => 11, 'name' => 'Ольга  Петровна ', 'last_order_at' => null],
+	['id' => 12, 'name' => 'Иван', 'last_order_at' => '2026-03-01 09:00:00'],
+];
+check(Clients::pickClient([]) === 0, 'no card with this phone');
+check(Clients::pickClient($cards, 'ольга петровна') === 11, 'the same name wins, case and spaces ignored');
+check(Clients::pickClient($cards, 'Мария') === 12, 'another name: the card with the latest order');
+check(Clients::pickClient($cards) === 12, 'no name: the card with the latest order');
+check(Clients::pickClient([['id' => 5, 'name' => 'А', 'last_order_at' => null], ['id' => 7, 'name' => 'Б', 'last_order_at' => null]]) === 5, 'no orders anywhere: the oldest card');
 
 echo "PASS: client status, source and debt filters\n";

@@ -6,6 +6,17 @@ class Tools {
 	
 	protected const MODEL_CLASS = \Models\Users::class; 
 
+	/** Runs a cache rebuild; a failure is logged and reported, the old cache rows stay. */
+	private static function recalculateBalances(callable $rebuild, string $what): string
+	{
+		try {
+			return $what . ' success: ' . (int)$rebuild() . ' rows';
+		} catch (\Throwable $error) {
+			error_log('[cash cache] ' . $what . ' failed: ' . $error->getMessage());
+			return $what . ' FAILED, the previous cache is kept (see error log)';
+		}
+	}
+
     /* Get the status and results of a query task */
     public function cron(): void {
     	self::authorizeCronRequest();
@@ -45,18 +56,16 @@ class Tools {
 		
 		}
 		if($_GET['action'] == 'recalculateAllBalances'){
-			\Models\DailyCashBalance::recalculateAllBalances();
-			echo "recalculated all balances success";
+			echo self::recalculateBalances(fn() => \Models\DailyCashBalance::recalculateAllBalances(), 'recalculated all balances');
 		}
 
 		if($_GET['action'] == 'recalculate7daybalances'){
-			\Models\DailyCashBalance::recalculateBalancesFrom( date( 'Y-m-d', strtotime('-7 days') ) );
-			echo "recalculated recalculate7daybalances balances success";
+			echo self::recalculateBalances(fn() => \Models\DailyCashBalance::recalculateBalancesFrom( date( 'Y-m-d', strtotime('-7 days') ) ), 'recalculated recalculate7daybalances balances');
 		}
 
     	if ($_GET['action'] == 'cron_close_active_shifts') {
-    		//recalc balances
-    		\Models\DailyCashBalance::recalculateBalancesFrom( date( 'Y-m-d', strtotime('-1 days') ) );
+    		//recalc balances; a failed rebuild keeps the old cache and must not stop closing the shifts
+    		echo self::recalculateBalances(fn() => \Models\DailyCashBalance::recalculateBalancesFrom( date( 'Y-m-d', strtotime('-1 days') ) ), 'balances') . "\n";
 			
 			$todayShifts = \Models\Shifts::getAllShiftsToday();
 			if(is_array($todayShifts) && count($todayShifts) > 0){

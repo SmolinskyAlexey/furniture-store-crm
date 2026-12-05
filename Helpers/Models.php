@@ -61,7 +61,9 @@ class Models
                 $item_info = [];
             }
 
-            $content = self::replacementTemplateSimple($content, $item_info, $params);
+            // Simple markers ({{client_info}}) become references to their values. The values are never pasted
+            // into the template source: an order field containing "<?php" or "{{ ... }}" used to run as code.
+            [$content, $simpleValues] = self::compileSimpleMarkers($content, $item_info);
 
 
 
@@ -137,7 +139,7 @@ class Models
             #----------------------------------------------------------------------
             // Runs in memory, as in WebCRM (TplEngine, 3c71850c7). The old PATH/temp_tpl.php was shared by
             // parallel requests and reachable over HTTP with the last filled document (client data).
-            $content = self::renderCompiled($content, $item_info, $params);
+            $content = self::renderCompiled($content, $item_info, $params, $simpleValues);
 
 
 
@@ -150,16 +152,52 @@ class Models
         return $content;
     }
 
-    /** @var list<array{code: string, ob_level: int}> templates being rendered; extract() cannot overwrite them */
+    /**
+     * Replaces each simple marker {{name}} with a call that prints its value at render time.
+     * The value is chosen as replacementTemplateSimple chose it (lang_* texts, '' for empty), but it stays data.
+     * @return array{0: string, 1: list<string>} the template with references, and the values by index
+     */
+    private static function compileSimpleMarkers(string $content, $item_info): array
+    {
+        $item_info = is_array($item_info) ? $item_info : [];
+        $values = [];
+        $indexes = [];
+        $content = preg_replace_callback('/{{(\w+)}}(\r?\n)?/', static function (array $m) use (&$values, &$indexes, $item_info): string {
+            $key = $m[1];
+            if (!isset($indexes[$key])) {
+                if (strpos($key, 'lang_') !== false) {
+                    $value = \System\Lang::getText(substr($key, 5));
+                } else {
+                    $value = empty($item_info[$key]) ? '' : $item_info[$key];
+                }
+                $values[] = is_scalar($value) ? (string)$value : '';
+                $indexes[$key] = count($values) - 1;
+            }
+            /* PHP drops one line break right after a closing tag: repeat it so the output keeps the template's line breaks */
+            $newline = $m[2] ?? '';
+            return '<?php echo \\Helpers\\Models::simpleMarkerValue(' . $indexes[$key] . '); ?>' . $newline . $newline;
+        }, $content);
+        return [$content, $values];
+    }
+
+    /** The value of simple marker $index in the template being rendered now (called from compiled templates). */
+    public static function simpleMarkerValue(int $index): string
+    {
+        $frame = self::$renderStack[array_key_last(self::$renderStack) ?? -1] ?? null;
+        return (string)($frame['simple'][$index] ?? '');
+    }
+
+    /** @var list<array{code: string, ob_level: int, simple: list<string>}> templates being rendered; extract() cannot overwrite them */
     private static array $renderStack = [];
 
     /**
      * Runs a compiled template with the scope the old include had: the $item_info keys as variables,
      * plus $item_info and $params themselves. Output buffers opened by the template are closed on error.
      */
-    private static function renderCompiled(string $code, $item_info, array $params): string
+    private static function renderCompiled(string $code, $item_info, array $params, array $simpleValues = []): string
     {
-        self::$renderStack[] = ['code' => $code, 'ob_level' => ob_get_level()];
+        self::$renderStack[] = ['code' => $code, 'ob_level' => ob_get_level(), 'simple' => array_values($simpleValues)];
+        unset($simpleValues);
         unset($code);
         try {
             extract($item_info);

@@ -41,7 +41,7 @@ class ClientSources extends _Base_ {
 			LEFT JOIN (
 				SELECT o.`client_source_id`, COUNT(*) AS orders_count, SUM(o.`total_amount_income`) AS orders_sum
 				FROM `orders` o
-				WHERE o.`deleted_at` IS NULL AND o.`client_source_id` IS NOT NULL AND ' . Clients::notCancelledSql('o') . '
+				WHERE o.`deleted_at` IS NULL AND o.`isMarkedForDeletion` = 0 AND o.`client_source_id` IS NOT NULL AND ' . Clients::notCancelledSql('o') . '
 				GROUP BY o.`client_source_id`
 			) st ON st.`client_source_id` = cs.`id`
 			' . static::getWhereSqlParts($filters) . '

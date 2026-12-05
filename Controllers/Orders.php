@@ -409,10 +409,10 @@ class Orders extends _Base_
 			$orderSourceId = \Models\ClientSources::validId($_POST['client_source_id'] ?? null);
 
 			if (empty($clientId) && !empty($clientPhone) ) {
-				$searchArray = ["phone"	=>	$clientPhone];
-				$clientsSearch =  \Models\Clients::getFullInfoCustom($searchArray);
-				if (isset($clientsSearch["id"])) {
-					$clientId = $clientsSearch["id"];
+				// Several old cards can share a phone: the same name, then the latest order decides
+				$phoneClientId = \Models\Clients::findIdByPhone($clientPhone, (string)$clientName);
+				if ($phoneClientId > 0) {
+					$clientId = $phoneClientId;
 				} else if (!empty($clientEmail)) {
 					$searchArray = array("email" => $clientEmail);
 					$clientsSearch =  \Models\Clients::getFullInfoCustom($searchArray);

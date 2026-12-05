@@ -65,7 +65,7 @@ class ClientSources extends _Base_ {
 			$list = array_map(static function (array $row): array {
 				$row['clients_count'] = (int)$row['clients_count'];
 				$row['orders_count']  = (int)$row['orders_count'];
-				$row['orders_sum']    = round((float)$row['orders_sum']);
+				$row['orders_sum']    = round((float)$row['orders_sum'], 2);
 				$row['is_active']     = (int)$row['is_active'];
 				return $row;
 			}, \Models\ClientSources::getList($offset, $limit, $_POST));

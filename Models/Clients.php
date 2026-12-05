@@ -24,6 +24,8 @@ class Clients extends _Base_ {
 	 */
 	public const ACTIVE_DAYS = 180;
 	public const LOST_DAYS   = 365;
+	/** The client card lists at most this many orders. */
+	public const ORDERS_TAB_LIMIT = 200;
 	public const SEGMENTS = [
 		'potential' => ['name' => 'Потенциальный', 'color' => '#e0f9ff', 'hint' => 'Ещё не покупал: нет заказов или все отменены'],
 		'active'    => ['name' => 'Активный',      'color' => '#cdffcc', 'hint' => 'Заказ за последние ' . self::ACTIVE_DAYS . ' дней или есть незакрытый заказ'],
@@ -47,7 +49,7 @@ class Clients extends _Base_ {
 				SUM(COALESCE(o.`total_amount_income`, 0)) AS orders_sum,
 				SUM(GREATEST(COALESCE(o.`total_amount_debt`, 0), 0)) AS debt
 			FROM `orders` o
-			WHERE o.`deleted_at` IS NULL AND o.`client_id` > 0 AND " . self::notCancelledSql('o') . $where . "
+			WHERE o.`deleted_at` IS NULL AND o.`isMarkedForDeletion` = 0 AND o.`client_id` > 0 AND " . self::notCancelledSql('o') . $where . "
 			GROUP BY o.`client_id`";
 	}
 
@@ -144,7 +146,7 @@ class Clients extends _Base_ {
 	}
 
 	/** The client's orders, newest first, with paid and debt amounts. Cancelled orders are listed but not counted. */
-	public static function orders(int $clientId, int $limit = 200): array
+	public static function orders(int $clientId, int $limit = self::ORDERS_TAB_LIMIT): array
 	{
 		global $SQL;
 		if ($clientId <= 0) {
@@ -160,9 +162,53 @@ class Clients extends _Base_ {
 			LEFT JOIN `order_statuses` os ON os.`id` = o.`status_id`
 			LEFT JOIN `warehouses` w ON w.`id` = o.`warehouse_id`
 			LEFT JOIN `client_sources` src ON src.`id` = o.`client_source_id`
-			WHERE o.`client_id` = ' . $clientId . ' AND o.`deleted_at` IS NULL
+			WHERE o.`client_id` = ' . $clientId . ' AND o.`deleted_at` IS NULL AND o.`isMarkedForDeletion` = 0
 			ORDER BY o.`created_at` DESC, o.`id` DESC
 			LIMIT ' . max(1, $limit));
+	}
+
+	/**
+	 * The client an order with this phone belongs to. Several cards can share a phone (old duplicates):
+	 * then the card with the same name wins, else the one with the latest order, else the oldest card.
+	 * 0 when no card has this phone.
+	 */
+	public static function findIdByPhone(string $phone, string $name = ''): int
+	{
+		global $SQL;
+		$phone = trim($phone);
+		if ($phone === '') {
+			return 0;
+		}
+		$rows = (array)$SQL->getAllResults("
+			SELECT cl.`id`, cl.`name`, (SELECT MAX(o.`created_at`) FROM `orders` o WHERE o.`client_id` = cl.`id` AND o.`deleted_at` IS NULL AND o.`isMarkedForDeletion` = 0) AS last_order_at
+			FROM `clients` cl
+			WHERE cl.`phone` = '" . $SQL->escape($phone) . "'
+			ORDER BY cl.`id` ASC
+			LIMIT 50");
+		return self::pickClient($rows, $name);
+	}
+
+	/** @param list<array{id:mixed,name:mixed,last_order_at:mixed}> $rows cards with one phone, oldest first */
+	public static function pickClient(array $rows, string $name = ''): int
+	{
+		if (!$rows) {
+			return 0;
+		}
+		$wanted = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $name) ?? ''));
+		if ($wanted !== '') {
+			foreach ($rows as $row) {
+				if (mb_strtolower(trim(preg_replace('/\s+/u', ' ', (string)$row['name']) ?? '')) === $wanted) {
+					return (int)$row['id'];
+				}
+			}
+		}
+		$best = $rows[0];
+		foreach ($rows as $row) {
+			if ((string)($row['last_order_at'] ?? '') > (string)($best['last_order_at'] ?? '')) {
+				$best = $row;
+			}
+		}
+		return (int)$best['id'];
 	}
 
 	/** Gives the client the order's source when the client has none yet. */

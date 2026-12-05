@@ -8,6 +8,13 @@ window.ClientsTemplates = class {
         return (value === null || value === undefined || value === '' || value === 'null') ? ui.v(value) : this.esc(value);
     }
 
+    // Sum with kopecks when there are any: a debt of 0.30 must not show as 0
+    static money(value) {
+        const n = Math.round((Number(value) || 0) * 100) / 100;
+        const digits = Number.isInteger(n) ? 0 : 2;
+        return `<span class="num">${(n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ru-RU', {minimumFractionDigits: digits, maximumFractionDigits: digits})}&nbsp;₴</span>`;
+    }
+
     // Client status: colored badge, the rule in the tooltip
     static segment(client) {
         if (!client.segment_name) return ui.v('');
@@ -25,7 +32,7 @@ window.ClientsTemplates = class {
                 <td>${this.segment(client)}</td>
                 <td>${this.text(client.source_name)}</td>
                 <td>${Number(client.orders_count) || 0}</td>
-                <td>${debt > 0 ? `<span class="client-debt">${ui.money(debt)}</span>` : ui.v('')}</td>
+                <td>${debt > 0 ? `<span class="client-debt">${this.money(debt)}</span>` : ui.v('')}</td>
                 <td>${this.text(client.last_order)}</td>
                 <td>${this.text(client.email)}</td>
                 <td>${this.text(client.comment)}</td>

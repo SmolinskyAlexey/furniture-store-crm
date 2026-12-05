@@ -18,7 +18,25 @@ final class ClientPhone
 		if (preg_match('/\+?\d[\d\s\-().]{7,}\d/u', (string)$text, $match) !== 1) {
 			return '';
 		}
-		return self::normalize($match[0]);
+		$run = $match[0];
+		if (strlen(preg_replace('/\D+/', '', $run) ?? '') <= 12) {
+			return self::normalize($run);
+		}
+		// Several numbers in a row ("0501234567 0671234567"): the first Ukrainian number made of whole groups
+		$taken = '';
+		foreach (preg_split('/\s+/u', trim($run)) ?: [] as $group) {
+			$taken .= ($taken === '' ? '' : ' ') . $group;
+			$digits = preg_replace('/\D+/', '', $taken) ?? '';
+			if (($digits[0] ?? '') === '0' && strlen($digits) === 10
+				|| str_starts_with($digits, '380') && strlen($digits) === 12
+				|| str_starts_with($digits, '80') && strlen($digits) === 11) {
+				return self::normalize($taken);
+			}
+			if (strlen($digits) > 12) {
+				break;
+			}
+		}
+		return '';
 	}
 
 	public static function normalize(string $phone): string

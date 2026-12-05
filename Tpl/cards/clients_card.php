@@ -9,7 +9,11 @@ $is_new   = (empty($data['id']) || ($copy_item === true));
 $modal_id = $is_new ? 'modalAddTop' : 'modalEditTop';
 
 $e = static fn($value): string => htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8', false);
-$money = static fn($value): string => number_format(round((float)$value), 0, '.', ' ') . ' ₴';
+// Kopecks are shown when there are any: a debt of 0.30 must not look like 0
+$money = static function ($value): string {
+    $sum = round((float)$value, 2);
+    return number_format($sum, fmod($sum, 1.0) != 0.0 ? 2 : 0, ',', ' ') . ' ₴';
+};
 
 $summary = (array)($data['summary'] ?? []);
 $orders  = (array)($data['orders'] ?? []);
@@ -129,6 +133,9 @@ $sourceId = (int)($data['source_id'] ?? 0);
                             </tbody>
                         </table>
                         </div>
+                        <?php if (count($orders) >= \Models\Clients::ORDERS_TAB_LIMIT): ?>
+                        <p class="muted client-orders-note">Показаны последние <?php echo \Models\Clients::ORDERS_TAB_LIMIT; ?> заказов; сумма и долг вверху посчитаны по всем.</p>
+                        <?php endif; ?>
                         <p class="muted client-orders-note">Отменённые заказы показаны серым и не входят в сумму и долг.</p>
                         <?php endif; ?>
                     </div>

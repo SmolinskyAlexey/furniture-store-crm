@@ -246,6 +246,9 @@ class Shifts extends _Base_
 	    // Old orders may hold an extra zero row of the same payment type. The payment
 	    // lives in one row: the non-zero one, else the newest. Never copy it into all rows.
 	    $existingRows = \Models\CashMovements::getOrderMovements($order_id, $mov_type);
+	    if ($existingRows === null) {
+	        return false;
+	    }
 	    $paid = array_values(array_filter($existingRows, fn($row) => (float)$row['amount'] != 0));
 	    if (count($paid) > 1) {
 	        \System\Response::showJSONError('У заказа несколько движений кассы одного вида оплаты. Исправьте их вручную, прежде чем менять оплату.');

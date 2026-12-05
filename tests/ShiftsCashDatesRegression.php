@@ -16,7 +16,8 @@ namespace Models {
             'warehouse_id' => '1', 'shift_id' => '5'];
         public static ?array $rows = null;
         public static array $where = [];
-        public static function getOrderMovements($orderId, $type) { return self::$rows ?? (self::$exists ? [self::$row] : []); }
+        public static bool $readFailed = false;
+        public static function getOrderMovements($orderId, $type) { return self::$readFailed ? null : (self::$rows ?? (self::$exists ? [self::$row] : [])); }
         public static function customUpdate($data, $where) { self::$saved = $data; self::$where = $where; return self::$updateResult; }
         public static function insert($data) { self::$saved = $data; self::$inserts++; return 1; }
     }
@@ -36,6 +37,11 @@ namespace {
         check(!\Models\Shifts::updateOrderCashMovement(42, 'prepay', ['amount' => 100]), 'Silent SQL failure cannot commit the order');
     }
     \Models\CashMovements::$updateResult = 0;
+    \Models\CashMovements::$readFailed = true;
+    $insertsBefore = \Models\CashMovements::$inserts;
+    check(!\Models\Shifts::updateOrderCashMovement(42, 'prepay', ['amount' => 100]), 'A failed read of the movements fails the save');
+    check(\Models\CashMovements::$inserts === $insertsBefore, 'A failed read is not taken for "no payment yet": nothing inserted');
+    \Models\CashMovements::$readFailed = false;
     \Models\Shifts::updateOrderCashMovement(42, 'prepay', ['amount' => 100, 'created_at' => '2026-10-16']);
     check(\Models\CashMovements::$saved['created_at'] === '2026-10-16 00:00:00', 'Past date honored on update');
     \Models\CashMovements::$exists = false;
