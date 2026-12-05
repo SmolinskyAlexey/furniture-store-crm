@@ -127,4 +127,18 @@ check($q1['scanned_orders']===100 && $q1['source_has_more'] && $q1['next_after_o
 check(count($q1['exceptions'])===2 && $q1['has_more'] && $q1['exceptions_in_scanned_batch']>2,'Exception pagination distinct from source scan');
 $q2=$queue->read('furniture_reconciliation',['date_from'=>'2026-10-17','page_size'=>2,'page_offset'=>2])['data'];
 check($q1['exceptions']!==$q2['exceptions'] && $q1['exceptions_in_scanned_batch']===$q2['exceptions_in_scanned_batch'],'Stable bounded exception pages');
+$transferReader=function(string $sql,array $params):array {
+    if(str_contains($sql,'NOW()'))return [['as_of'=>'2026-10-18 12:00:00']];
+    if(str_starts_with($sql,'SELECT o.id FROM'))return [];
+    if(str_contains($sql,'s.updated_at AS shift_updated_at FROM cash_movements c')){
+        $rows=[['id'=>5001,'order_id'=>0,'shift_id'=>0,'warehouse_id'=>1,'direction'=>'cash_out','mov_type'=>'other','amount'=>'500.00','created_at'=>'2026-03-25 23:59:59','updated_at'=>'2026-03-25 23:59:59','shift_opened_at'=>null,'shift_closed_at'=>null,'shift_updated_at'=>null],
+            ['id'=>4000,'order_id'=>0,'shift_id'=>0,'warehouse_id'=>1,'direction'=>'cash_out','mov_type'=>'other','amount'=>'70.00','created_at'=>'2026-03-25 12:00:00','updated_at'=>'2026-03-25 12:00:00','shift_opened_at'=>null,'shift_closed_at'=>null,'shift_updated_at'=>null]];
+        // The opening-transfer condition must leave out exactly the transfer row, as the database would
+        check(str_contains($sql,"AND NOT (c.created_at = '2026-03-25 23:59:59' AND c.shift_id = 0 AND c.order_id <=> 0 AND c.created_by = 0 AND c.mov_type = 'other')"),'Opening transfer excluded from manual cash');
+        return array_values(array_filter($rows,fn($c)=>$c['created_at']!=='2026-03-25 23:59:59'));
+    }
+    throw new RuntimeException('Unexpected transfer fixture query');
+};
+$t=(new B($transferReader,ctx()))->read('furniture_reconciliation',['date_from'=>'2026-03-25'])['data'];
+check(array_unique(array_column($t['exceptions'],'cash_id'))===[4000],'The 25.03 opening transfer is not a review exception; a real manual outflow that day still is');
 echo json_encode(['ok'=>true,'assertions'=>$checks,'release'=>ProjectAi::SERVER_RELEASE])."\n";

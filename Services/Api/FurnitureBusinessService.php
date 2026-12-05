@@ -318,10 +318,11 @@ final class FurnitureBusinessService
             $exceptions=array_merge($exceptions,$this->conflicts($o,$this->payments($o),$ledger));
         }
         // Unlinked/manual cash is visible only to cash-authorized leaders, never sellers.
+        // The 25.03.2026 opening-transfer rows carry the frozen balance; they are not manual cash to review.
         $cashMore=false;
         if (in_array(self::CASH_SCOPE,$this->access['scopes'],true) && $this->access['role']!=='seller' && $orderId===null) {
             $cashAfter=self::integer($a['after_cash_id']??0,0,2147483647);
-            $manual=$this->q("SELECT c.id,c.order_id,c.shift_id,c.warehouse_id,c.direction,c.mov_type,c.amount,c.created_at,c.updated_at,s.created_at AS shift_opened_at,s.closed_at AS shift_closed_at,s.updated_at AS shift_updated_at FROM cash_movements c LEFT JOIN shifts s ON s.id=c.shift_id WHERE c.id>$cashAfter AND c.created_at>='$from' AND c.created_at<'$next' AND (COALESCE(c.order_id,0)=0 OR c.mov_type='other')".($wh!==null?' AND c.warehouse_id='.$wh:'').' ORDER BY c.id LIMIT 101');
+            $manual=$this->q("SELECT c.id,c.order_id,c.shift_id,c.warehouse_id,c.direction,c.mov_type,c.amount,c.created_at,c.updated_at,s.created_at AS shift_opened_at,s.closed_at AS shift_closed_at,s.updated_at AS shift_updated_at FROM cash_movements c LEFT JOIN shifts s ON s.id=c.shift_id WHERE c.id>$cashAfter AND c.created_at>='$from' AND c.created_at<'$next' AND (COALESCE(c.order_id,0)=0 OR c.mov_type='other') AND NOT ".\Models\CashMovements::openingTransferSql('c').($wh!==null?' AND c.warehouse_id='.$wh:'').' ORDER BY c.id LIMIT 101');
             $cashMore=count($manual)>100; $manual=array_slice($manual,0,100);
             foreach ($manual as $c) { $exceptions=array_merge($exceptions,$this->movementConflicts($c)); }
         }
