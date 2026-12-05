@@ -135,13 +135,9 @@ class Models
 
 
             #----------------------------------------------------------------------
-            file_put_contents(PATH . '/temp_tpl.php', $content);
-
-            extract($item_info);
-
-            ob_start();
-            include PATH . '/temp_tpl.php';
-            $content = ob_get_clean();
+            // Runs in memory, as in WebCRM (TplEngine, 3c71850c7). The old PATH/temp_tpl.php was shared by
+            // parallel requests and reachable over HTTP with the last filled document (client data).
+            $content = self::renderCompiled($content, $item_info, $params);
 
 
 
@@ -152,6 +148,33 @@ class Models
         }
 
         return $content;
+    }
+
+    /** @var list<array{code: string, ob_level: int}> templates being rendered; extract() cannot overwrite them */
+    private static array $renderStack = [];
+
+    /**
+     * Runs a compiled template with the scope the old include had: the $item_info keys as variables,
+     * plus $item_info and $params themselves. Output buffers opened by the template are closed on error.
+     */
+    private static function renderCompiled(string $code, $item_info, array $params): string
+    {
+        self::$renderStack[] = ['code' => $code, 'ob_level' => ob_get_level()];
+        unset($code);
+        try {
+            extract($item_info);
+            ob_start();
+            eval('?>' . self::$renderStack[array_key_last(self::$renderStack)]['code']);
+            return (string)ob_get_clean();
+        } catch (\Throwable $tplError) {
+            $tplFrame = self::$renderStack[array_key_last(self::$renderStack)];
+            while (ob_get_level() > $tplFrame['ob_level']) {
+                ob_end_clean();
+            }
+            throw $tplError;
+        } finally {
+            array_pop(self::$renderStack);
+        }
     }
 
     public static function replacementTemplateSimple($content, $item_info, array $params = [])
