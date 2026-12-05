@@ -24,7 +24,7 @@ window.universalHandleObjectDelete = async (objectType, objectId) => {
         throw new Error('Ошибка при загрузке клиента');
     }
 
-    if (objectType === 'overhead_expenses' || objectType === 'orders') {
+    if (objectType === 'overhead_expenses' || objectType === 'orders' || objectType === 'client_sources') {
         const result = await response.json();
         if (result.status !== 'ok') {
             this.showNotification(result.error || 'Не удалось удалить запись', 'error');

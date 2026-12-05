@@ -79,8 +79,20 @@ CREATE TABLE IF NOT EXISTS `clients` (
   `comment` varchar(255) NOT NULL DEFAULT '',
   `last_order` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `source_id` int(10) unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `contact_info` (`phone`,`email`)
+  UNIQUE KEY `contact_info` (`phone`,`email`),
+  KEY `idx_clients_source_id` (`source_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `client_sources` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL,
+  `sorting_order` int(11) NOT NULL DEFAULT 100,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_client_sources_sorting` (`is_active`,`sorting_order`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `contractors` (
   `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
@@ -235,8 +247,11 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `deleted_at` datetime DEFAULT NULL,
   `request_token` char(32) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
   `request_payload_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  `client_source_id` int(10) unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_orders_request_token` (`request_token`),
+  KEY `idx_orders_client_source_id` (`client_source_id`),
+  KEY `idx_orders_client_id` (`client_id`),
   KEY `isMarkedForDeletion` (`isMarkedForDeletion`),
   KEY `updated_at` (`updated_at`),
   KEY `created_at` (`created_at`),
@@ -578,3 +593,4 @@ INSERT IGNORE INTO `order_statuses` (`id`, `tech_name`, `isEditable`, `name`, `n
 (6, 'on_warehouse', 1, 'На складе', 'На складе', 'In stock', 'На складі', 4);
 
 INSERT IGNORE INTO `delivery_methods` (`id`, `name`) VALUES (1, 'самовывоз'), (2, 'доставка на адрес');
+INSERT IGNORE INTO `client_sources` (`id`, `name`, `sorting_order`) VALUES (1, 'Instagram', 10), (2, 'Facebook', 20), (3, 'TikTok', 30), (4, 'Сайт', 40), (5, 'Google (поиск, реклама)', 50), (6, 'OLX / Prom / Rozetka', 60), (7, 'Viber / Telegram', 70), (8, 'Рекомендация знакомых', 80), (9, 'Пришёл в салон сам', 90), (10, 'Наружная реклама, листовки', 100), (11, 'Другое', 110);

@@ -18,6 +18,7 @@ $tests = [
     'RouterRolesRegression.php',
     'AiAssistantPageRegression.php',
     'ClientPhoneRegression.php',
+    'ClientSegmentsRegression.php',
     'TemplateRenderRegression.php',
     'CardDisplayRegression.php',
     'ImportDriversRegression.php',

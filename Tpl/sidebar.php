@@ -188,6 +188,14 @@ $menu_config = [
         'class' => 'admin-block-menu-item'
     ],
     [
+        'url' => '/client_sources/',
+        'page' => 'client_sources',
+        'icon' => '- ',
+        'text_key' => 'client_sources',
+        'condition' => !empty(\System\Auth::$auth_user["isRootAdmin"]),
+        'class' => 'admin-block-menu-item'
+    ],
+    [
         'url' => '/users/',
         'page' => 'users',
         'icon' => '- ',

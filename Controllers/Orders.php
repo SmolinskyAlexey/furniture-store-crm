@@ -406,6 +406,7 @@ class Orders extends _Base_
 			if ($clientPhone === '') {
 				$clientPhone = \Helpers\Processing\ClientPhone::extract($clientInfo);
 			}
+			$orderSourceId = \Models\ClientSources::validId($_POST['client_source_id'] ?? null);
 
 			if (empty($clientId) && !empty($clientPhone) ) {
 				$searchArray = ["phone"	=>	$clientPhone];
@@ -441,6 +442,8 @@ class Orders extends _Base_
 					$update['phone'] = $clientPhone;
 				}
 				\Models\Clients::update($clientId, $update);
+				// A new client, or one without a source, gets the source chosen in the order
+				\Models\Clients::fillEmptySource((int)$clientId, $orderSourceId);
 			}
 
 
@@ -475,6 +478,7 @@ class Orders extends _Base_
 
 				'client_id'     =>  $clientId,
 				'client_info'	=> ($clientName . ", " . $clientInfo),
+				'client_source_id' => $orderSourceId,
 
 				'created_at'	=> $createdAt,
 
@@ -775,6 +779,12 @@ class Orders extends _Base_
 			if ($editPhone !== '' && $editClientId > 0 && trim((string)\Models\Clients::getColumnValue('phone', ['id' => $editClientId])) === '') {
 				\Models\Clients::update($editClientId, ['phone' => $editPhone]);
 			}
+			// The source field is in the form only while the order can be edited
+			$editSourceGiven = array_key_exists('client_source_id', $_POST);
+			$editSourceId = $editSourceGiven ? \Models\ClientSources::validId($_POST['client_source_id']) : null;
+			if ($editSourceGiven) {
+				\Models\Clients::fillEmptySource($editClientId, $editSourceId);
+			}
 			//--------------
 			$update = [
 				'status_id'           => ($_POST['status_id'] ?? 1), /*стандартный статус черновик*/
@@ -839,6 +849,9 @@ class Orders extends _Base_
 
 
 			];
+			if ($editSourceGiven) {
+				$update['client_source_id'] = $editSourceId;
+			}
 			\Models\Orders::update($id, $update);
 
 			//Добавляем сумму в постоплату, если статус завершён 

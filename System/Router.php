@@ -158,6 +158,8 @@ class Router
 			#Admin -> services
 			'/services/'				=> ['controller' => \Controllers\Services::class, 			'method' => 'list', 		'title' => 'services', 'role' => 'root'],
 			'/ajax/services/'			=> ['controller' => \Controllers\Services::class, 			'method' => 'ajax', 'write_role' => 'root'],
+			'/client_sources/'			=> ['controller' => \Controllers\ClientSources::class, 		'method' => 'list', 		'title' => 'client_sources', 'role' => 'root'],
+			'/ajax/client_sources/'		=> ['controller' => \Controllers\ClientSources::class, 		'method' => 'ajax', 'write_role' => 'root'],
 			
 			
 			

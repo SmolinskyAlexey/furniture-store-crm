@@ -99,6 +99,21 @@ if(!empty($data['deleted_at'])){
                             </div>
                             <div class="column">
                                 <div class="form-group w-30">
+                                    <div class="form-label">Источник клиента</div>
+                                    <?php
+                                    // Where the client came from; a client without a source gets this one when the order is saved
+                                    $sourceOptions = array_map(static fn($o) => ['id' => $o['id'], 'name' => htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8')], \Models\ClientSources::options((int)($data['client_source_id'] ?? 0)));
+                                    echo \Helpers\Html\Forms::getEditField([
+                                        'type' => 'select',
+                                        'key' => 'client_source_id',
+                                        'value' => $data['client_source_id'] ?? '',
+                                        'list' => $sourceOptions,
+                                        'isSelect' => 'Не указан',
+                                        'can_edit' => $isEditable
+                                    ]);
+                                    ?>
+                                </div>
+                                <div class="form-group w-30">
                                     <div class="form-label">Комментарий </div>
                                     <?php
                                     echo \Helpers\Html\Forms::getEditField([

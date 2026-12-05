@@ -211,6 +211,15 @@ window.queries = {
         if(filters.search){
             formData.append("search", filters.search);
         }
+        if(filters.segment && filters.segment !== 'all'){
+            formData.append("segment", filters.segment);
+        }
+        if(filters.source_id && filters.source_id !== 'all'){
+            formData.append("source_id", filters.source_id);
+        }
+        if(filters.only_debt){
+            formData.append("only_debt", "1");
+        }
 
         return CRMFrontend.api.json('/ajax/clients/', {
             method: 'POST',
@@ -286,6 +295,17 @@ window.queries = {
     },
 
 
+
+    getClientSources: async (offset = 0, limit = 50, filters = {}) => {
+        const formData = CRMFrontend.api.listBody(offset, limit);
+        if(filters.search){
+            formData.append("search", filters.search);
+        }
+        return CRMFrontend.api.json('/ajax/client_sources/', {
+            method: 'POST',
+            body: formData
+        }, "Ошибка при загрузке источников клиентов");
+    },
 
     getServices: async (offset = 0, limit = 10, filters = {}) => {
         const formData = CRMFrontend.api.listBody(offset, limit);

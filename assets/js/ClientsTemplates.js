@@ -1,57 +1,56 @@
 window.ClientsTemplates = class {
 
+    static esc(value) {
+        return String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[ch]));
+    }
 
+    static text(value) {
+        return (value === null || value === undefined || value === '' || value === 'null') ? ui.v(value) : this.esc(value);
+    }
+
+    // Client status: colored badge, the rule in the tooltip
+    static segment(client) {
+        if (!client.segment_name) return ui.v('');
+        return `<span class="client-status" style="background:${this.esc(client.segment_color)}" title="${this.esc(client.segment_hint)}">${this.esc(client.segment_name)}</span>`;
+    }
 
     static renderClients (clients = []) {
-
-
-
-        return clients.map(client =>{
-
-
-
+        return clients.map(client => {
+            const debt = Number(client.debt) || 0;
             return `
-
             <tr>
-
-                <td><strong>#${client.id}</strong></td>
-
-                <td>${ui.v(client.name)}</td>
-
-                <td>${ui.v(client.phone)}</td>
-
-                <td>${ui.v(client.email)}</td>
-
-                <td>${ui.v(client.addressFull)}</td>
-
-                <td>${ui.v(client.comment)}</td>
-
-                <td>${ui.v(client.last_order)}</td>
-
-                <td>${ui.v(client.created_at)}</td>
-
+                <td><strong>#${Number(client.id)}</strong></td>
+                <td>${this.text(client.name)}</td>
+                <td>${this.text(client.phone)}</td>
+                <td>${this.segment(client)}</td>
+                <td>${this.text(client.source_name)}</td>
+                <td>${Number(client.orders_count) || 0}</td>
+                <td>${debt > 0 ? `<span class="client-debt">${ui.money(debt)}</span>` : ui.v('')}</td>
+                <td>${this.text(client.last_order)}</td>
+                <td>${this.text(client.email)}</td>
+                <td>${this.text(client.comment)}</td>
+                <td>${this.text(client.created_at)}</td>
                 <td class="actions-cell">
-                    
                     <div class="actions-wrapper">
-                   
-                        <button class="btn btn-icon btn-secondary" onclick="window.showUniversalModal('clients',${client.id})" title="Редактировать">✏️</button>
-                    
+                        <button class="btn btn-icon btn-secondary" onclick="window.showUniversalModal('clients',${Number(client.id)})" title="Редактировать">✏️</button>
                     </div>
-                    
                 </td>
-
             </tr>
-
-            `
-
-
-
+            `;
         }).join("");
-
-
-
     };
 
+};
 
-
+// Client card tabs: "Данные" and "Заказы"
+window.clientCardTab = (button, tabId) => {
+    const card = button.closest('.tabs');
+    if (!card) return;
+    card.querySelectorAll('.client-tab').forEach(tab => tab.classList.toggle('active', tab === button));
+    card.querySelectorAll(':scope > .tabs__content').forEach(panel => {
+        const show = panel.id === tabId;
+        panel.hidden = !show;
+        panel.classList.toggle('active', show);
+        panel.classList.toggle('d-block', show);
+    });
 };

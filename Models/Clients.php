@@ -3,13 +3,13 @@
 namespace Models;
 
 class Clients extends _Base_ {
-	
+
 	public static string $table_name  = 'clients';
 	public static string $table_alias = 'cl';
-    
+
     protected static $default_sort_col = 'id';
     protected static $default_sort_dir = 'ASC';
-    
+
 	public const SEARCH_KEYS = [
 		'id',
 		'name',
@@ -17,9 +17,160 @@ class Clients extends _Base_ {
 		'phone',
 		'comment',
 	];
-	
-	
-	
-	
-	
+
+	/**
+	 * Client status, computed from the client's orders (deleted and cancelled orders do not count), as in the
+	 * logistics WebCRM. Furniture is bought rarely, so the client becomes lost after a year, not after 180 days.
+	 */
+	public const ACTIVE_DAYS = 180;
+	public const LOST_DAYS   = 365;
+	public const SEGMENTS = [
+		'potential' => ['name' => 'Потенциальный', 'color' => '#e0f9ff', 'hint' => 'Ещё не покупал: нет заказов или все отменены'],
+		'active'    => ['name' => 'Активный',      'color' => '#cdffcc', 'hint' => 'Заказ за последние ' . self::ACTIVE_DAYS . ' дней или есть незакрытый заказ'],
+		'inactive'  => ['name' => 'Неактивный',    'color' => '#fff5b8', 'hint' => 'Последний заказ ' . self::ACTIVE_DAYS . '–' . self::LOST_DAYS . ' дней назад'],
+		'lost'      => ['name' => 'Потерянный',    'color' => '#ffc2c2', 'hint' => 'Последний заказ больше года назад'],
+	];
+
+	/** SQL condition: the order (alias $alias) is not cancelled. */
+	public static function notCancelledSql(string $alias = 'o'): string
+	{
+		return "NOT EXISTS (SELECT 1 FROM `order_statuses` os_c WHERE os_c.`id` = $alias.`status_id` AND os_c.`tech_name` = 'canceled')";
+	}
+
+	/** Per-client order totals: count, last order, open orders, sum and debt. */
+	private static function statsSql(string $where = ''): string
+	{
+		return "SELECT o.`client_id`,
+				COUNT(*) AS orders_count,
+				MAX(o.`created_at`) AS last_order_at,
+				SUM(NOT EXISTS (SELECT 1 FROM `order_statuses` os_f WHERE os_f.`id` = o.`status_id` AND os_f.`tech_name` IN ('finished', 'canceled'))) AS open_orders,
+				SUM(COALESCE(o.`total_amount_income`, 0)) AS orders_sum,
+				SUM(GREATEST(COALESCE(o.`total_amount_debt`, 0), 0)) AS debt
+			FROM `orders` o
+			WHERE o.`deleted_at` IS NULL AND o.`client_id` > 0 AND " . self::notCancelledSql('o') . $where . "
+			GROUP BY o.`client_id`";
+	}
+
+	private static function segmentSql(): string
+	{
+		return "CASE
+			WHEN st.`client_id` IS NULL THEN 'potential'
+			WHEN st.`open_orders` > 0 OR st.`last_order_at` >= NOW() - INTERVAL " . self::ACTIVE_DAYS . " DAY THEN 'active'
+			WHEN st.`last_order_at` >= NOW() - INTERVAL " . self::LOST_DAYS . " DAY THEN 'inactive'
+			ELSE 'lost' END";
+	}
+
+	private static function fromSql(): string
+	{
+		return 'FROM `clients` cl
+			LEFT JOIN (' . self::statsSql() . ') st ON st.`client_id` = cl.`id`
+			LEFT JOIN `client_sources` src ON src.`id` = cl.`source_id`';
+	}
+
+	public static function getWhereSqlParts(array $filters = []): string
+	{
+		$parts = [];
+
+		$search = isset($filters['search']) && is_scalar($filters['search']) ? \Helpers\Processing\StringData::safeString($filters['search']) : '';
+		if ($search !== '') {
+			$like = '"%' . str_replace('\\', '\\\\', $search) . '%"';
+			$or = [];
+			foreach (static::SEARCH_KEYS as $key) {
+				$or[] = 'cl.`' . $key . '` LIKE ' . $like;
+			}
+			// "050 123-45" finds 0501234567: the phone is kept as digits
+			$digits = preg_replace('/\D+/', '', (string)$filters['search']);
+			if (strlen($digits) >= 5) {
+				$or[] = "cl.`phone` LIKE '%" . $digits . "%'";
+			}
+			$parts[] = '(' . implode(' OR ', $or) . ')';
+		}
+
+		$segment = $filters['segment'] ?? '';
+		if (is_string($segment) && isset(self::SEGMENTS[$segment])) {
+			$parts[] = self::segmentSql() . " = '" . $segment . "'";
+		}
+
+		$source = $filters['source_id'] ?? '';
+		if ($source === 'none') {
+			$parts[] = 'cl.`source_id` IS NULL';
+		} elseif (is_scalar($source) && (int)$source > 0) {
+			$parts[] = 'cl.`source_id` = ' . (int)$source;
+		}
+
+		$onlyDebt = $filters['only_debt'] ?? '';
+		if (!empty($onlyDebt) && $onlyDebt !== 'false') {
+			$parts[] = 'st.`debt` > 0';
+		}
+
+		if (isset($filters['id']) && is_scalar($filters['id']) && (int)$filters['id'] > 0) {
+			$parts[] = 'cl.`id` = ' . (int)$filters['id'];
+		}
+
+		return $parts ? ' WHERE ' . implode(' AND ', $parts) : '';
+	}
+
+	/** Clients with their status, source, number of orders, sum and debt. */
+	public static function getList(int $start = 0, int $num = 0, array $filters = []): array
+	{
+		global $SQL;
+		$limit = $num > 0 ? ' LIMIT ' . max(0, $start) . ', ' . $num : '';
+		return (array)$SQL->getAllResults('
+			SELECT cl.*,
+				src.`name` AS source_name,
+				COALESCE(st.`orders_count`, 0) AS orders_count,
+				st.`last_order_at`,
+				COALESCE(st.`open_orders`, 0) AS open_orders,
+				COALESCE(st.`orders_sum`, 0) AS orders_sum,
+				COALESCE(st.`debt`, 0) AS debt,
+				' . self::segmentSql() . ' AS segment
+			' . self::fromSql() . '
+			' . static::getWhereSqlParts($filters) . '
+			ORDER BY cl.`id` ' . static::$default_sort_dir . '
+			' . $limit);
+	}
+
+	public static function getNumRecords(array $filters = array(), $fast_filter = ''): int
+	{
+		global $SQL;
+		$row = $SQL->getFirstResult('SELECT COUNT(*) AS num ' . self::fromSql() . ' ' . static::getWhereSqlParts($filters));
+		return (int)($row['num'] ?? 0);
+	}
+
+	/** Status, totals and source of one client; empty when the client does not exist. */
+	public static function summary(int $clientId): array
+	{
+		return $clientId > 0 ? (self::getList(0, 1, ['id' => $clientId])[0] ?? []) : [];
+	}
+
+	/** The client's orders, newest first, with paid and debt amounts. Cancelled orders are listed but not counted. */
+	public static function orders(int $clientId, int $limit = 200): array
+	{
+		global $SQL;
+		if ($clientId <= 0) {
+			return [];
+		}
+		return (array)$SQL->getAllResults('
+			SELECT o.`id`, o.`order_number`, o.`created_at`, o.`status_id`, os.`name` AS status_name, os.`tech_name` AS status_tech,
+				o.`total_amount_income` AS total,
+				(COALESCE(o.`prepay`, 0) + COALESCE(o.`prepay_2`, 0) + COALESCE(o.`postpay`, 0) + COALESCE(o.`postpay2`, 0)) AS paid,
+				GREATEST(COALESCE(o.`total_amount_debt`, 0), 0) AS debt,
+				o.`warehouse_id`, w.`name` AS warehouse_name, src.`name` AS source_name
+			FROM `orders` o
+			LEFT JOIN `order_statuses` os ON os.`id` = o.`status_id`
+			LEFT JOIN `warehouses` w ON w.`id` = o.`warehouse_id`
+			LEFT JOIN `client_sources` src ON src.`id` = o.`client_source_id`
+			WHERE o.`client_id` = ' . $clientId . ' AND o.`deleted_at` IS NULL
+			ORDER BY o.`created_at` DESC, o.`id` DESC
+			LIMIT ' . max(1, $limit));
+	}
+
+	/** Gives the client the order's source when the client has none yet. */
+	public static function fillEmptySource(int $clientId, ?int $sourceId): void
+	{
+		global $SQL;
+		if ($clientId > 0 && $sourceId !== null && $sourceId > 0) {
+			$SQL->myQuery('UPDATE `clients` SET `source_id` = ' . $sourceId . ' WHERE `id` = ' . $clientId . ' AND `source_id` IS NULL');
+		}
+	}
 }

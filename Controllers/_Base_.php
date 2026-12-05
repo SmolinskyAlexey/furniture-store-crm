@@ -289,7 +289,9 @@ class _Base_ {
 	                <option value=\"all\">" . \System\Lang::getText('all') . "</option>";
 
 	            $options = [];
-	            if ($key === "select-warehouse") $options = \Models\Warehouses::getList();
+	            $escapeOptions = isset($filterData["custom_data"]) && $key !== "select-status";
+	            if ($escapeOptions) $options = (array)$filterData["custom_data"];
+	            elseif ($key === "select-warehouse") $options = \Models\Warehouses::getList();
 	            elseif ($key === "select-manager") $options = \Models\TeamUsers::getList();
 	            elseif ($key === "select-category") $options = \Models\Categories::getCategoriesWithProducts();
 	            elseif ($key === "select-service") $options = \Models\Services::getList();
@@ -299,6 +301,9 @@ class _Base_ {
 
 	            foreach ($options as $opt) {
 	                $selected = isset($filterData["value"]) && $opt["id"] == $filterData["value"] ? "selected" : "";
+	                if ($escapeOptions) {
+	                    $opt = ['id' => htmlspecialchars((string)$opt["id"], ENT_QUOTES, 'UTF-8', false), 'name' => htmlspecialchars((string)$opt["name"], ENT_QUOTES, 'UTF-8', false)];
+	                }
 	                $filtersHTML .= "<option {$selected} value=\"{$opt["id"]}\">{$opt["name"]}</option>";
 	            }
 

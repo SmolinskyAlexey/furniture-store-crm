@@ -31,6 +31,7 @@ namespace {
     $expect = [
         '/reports/' => ['role', 'root'], '/ajax/reports/' => ['role', 'root'],
         '/warehouses/' => ['role', 'root'], '/ajax/warehouses/' => ['write_role', 'root'],
+        '/client_sources/' => ['role', 'root'], '/ajax/client_sources/' => ['write_role', 'root'],
         '/debug-log-viewer/clear/' => ['role', 'developer'], '/ajax/import/' => ['role', 'developer'],
         '/refunds/' => ['role', 'admin'], '/supplier_requests/' => ['role', 'admin'],
     ];

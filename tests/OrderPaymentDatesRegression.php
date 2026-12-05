@@ -41,6 +41,10 @@ namespace Models {
         public static function getColumnValue($col, $where) { return $GLOBALS['client_phone'] ?? ''; }
         public static function getFullInfoCustom($where) { return null; }
         public static function insert($values) { $GLOBALS['store']['new_client'] = $values; return 77; }
+        public static function fillEmptySource($id, $sourceId) { $GLOBALS['store']['client_source'] = $sourceId; }
+    }
+    class ClientSources {
+        public static function validId($id) { return (is_scalar($id) && (int)$id > 0) ? (int)$id : null; }
     }
     class Shifts {
         public static function getCurrentShiftId($id) { return 1; }
