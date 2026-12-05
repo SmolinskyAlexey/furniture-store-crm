@@ -179,6 +179,7 @@
   'delete' => 'Видалити',
   'debug_log' => 'Журнал відладки',
   'debt' => 'Борг',
+  'ai_assistant' => 'ШІ-помічник',
   'db_changes_log' => 'Журнал змін БД',
   'date' => 'Дата',
   'customer_signature' => 'Підпис клієнта',

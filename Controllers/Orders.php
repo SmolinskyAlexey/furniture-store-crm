@@ -399,9 +399,13 @@ class Orders extends _Base_
 			//--------
 			$clientId    = ( (isset($_POST['client_id']) && !empty($_POST['client_id']) && $_POST['client_id'] != 'null') ? $_POST['client_id'] : 0 );
 			$clientName  = $_POST['client_name'] ?? '';
-			$clientPhone = $_POST['client_phone'] ?? NULL;
 			$clientEmail = $_POST['client_email'] ?? NULL;
 			$clientInfo = $_POST['client_info'] ?? NULL;
+			// The order form has one "Телефон / контакт" field (client_info); client_phone is for API callers.
+			$clientPhone = \Helpers\Processing\ClientPhone::extract($_POST['client_phone'] ?? null);
+			if ($clientPhone === '') {
+				$clientPhone = \Helpers\Processing\ClientPhone::extract($clientInfo);
+			}
 
 			if (empty($clientId) && !empty($clientPhone) ) {
 				$searchArray = ["phone"	=>	$clientPhone];
@@ -433,6 +437,9 @@ class Orders extends _Base_
 				$update = array(
 					"last_order" => date("Y-m-d H:i:s")
 				);
+				if ($clientPhone !== '' && trim((string)\Models\Clients::getColumnValue('phone', ['id' => (int)$clientId])) === '') {
+					$update['phone'] = $clientPhone;
+				}
 				\Models\Clients::update($clientId, $update);
 			}
 
@@ -761,7 +768,13 @@ class Orders extends _Base_
 			$total_amount_to_client = $totalProductsPrice - $discount; //total_amount_income = (сумма всех товаров + доп услуги)
 			$debt        = $total_amount_to_client - $prepay - $prepay_2 - $postPay - $postPay2; //считаем тут сумму postpay
 
-			$clientInfo = $_POST['client_info'] ?? NULL; 
+			$clientInfo = $_POST['client_info'] ?? NULL;
+			// A phone typed while editing fills an empty client phone; an existing one is kept.
+			$editPhone = \Helpers\Processing\ClientPhone::extract($clientInfo);
+			$editClientId = (int)($orderInfo['client_id'] ?? 0);
+			if ($editPhone !== '' && $editClientId > 0 && trim((string)\Models\Clients::getColumnValue('phone', ['id' => $editClientId])) === '') {
+				\Models\Clients::update($editClientId, ['phone' => $editPhone]);
+			}
 			//--------------
 			$update = [
 				'status_id'           => ($_POST['status_id'] ?? 1), /*стандартный статус черновик*/
@@ -1199,7 +1212,9 @@ class Orders extends _Base_
 
 		$data["warehouse_name"] = \Models\Warehouses::getNameWithLangById( (int)$data["warehouse_id"] );
 
-		$data["client_phone"] = $data["client"]["phone"] ?? '-';
+		// The order's own contact comes first: it may differ from the client card (another buyer, a relative).
+		$data["client_phone"] = \Helpers\Processing\ClientPhone::extract($data["client_info"] ?? '')
+			?: (trim((string)($data["client"]["phone"] ?? '')) ?: '-');
 		$data["client_adress"] = $data["client"]["addressFull"] ?? '-';
 
 		$data["orderItemsHtml"] = '';

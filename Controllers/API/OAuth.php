@@ -364,7 +364,7 @@ final class OAuth
         });
     }
 
-    /** Account-owned management: shows names/expiry, never raw tokens or stored hashes. */
+    /** Revocation endpoint for the list on /ai-assistant/; a GET opens that page. */
     public function connections(): void
     {
         ini_set('display_errors', '0');
@@ -381,30 +381,36 @@ final class OAuth
                     || !hash_equals($csrf['nonce'], self::scalar($input, 'nonce', 100))
                     || !hash_equals(self::origin(), (string) ($_SERVER['HTTP_ORIGIN'] ?? ''))) { $this->fail('invalid_request', 400); }
                 $this->revokeConnection($userId, self::scalar($input, 'connection_id', 43));
-                header('Location: /mcp/connections/', true, 303); exit;
+                header('Location: /ai-assistant/#connections', true, 303); exit;
             }
-            $state = self::decode($this->row($userId, false)['mcp_oauth_state'] ?? null);
-            $nonce = self::random();
-            $_SESSION['mcp_connections_csrf'] = ['nonce' => $nonce, 'user_id' => $userId, 'expires_at' => time() + 300];
-            header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store');
-            header('Referrer-Policy: strict-origin'); header('X-Content-Type-Options: nosniff');
-            header("Content-Security-Policy: default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
-            echo '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-                . '<title>Подключения Furniture MCP</title><h1>Подключения AI-помощников</h1><p>Отзыв подключения не меняет другие подключения и данные CRM.</p>';
-            $shown = false;
-            foreach ($state['tokens'] as $id => $entry) {
-                if (!empty($entry['revoked']) || ($entry['expires_at'] ?? 0) <= time()) { continue; }
-                $shown = true; $client = self::CLIENTS[$entry['client_id'] ?? ''] ?? 'AI';
-                echo '<section><h2>' . htmlspecialchars($client, ENT_QUOTES, 'UTF-8') . '</h2><p>Подключено: '
-                    . gmdate('Y-m-d H:i', $entry['created_at']) . ' UTC. Обновление доступно до: '
-                    . gmdate('Y-m-d H:i', $entry['expires_at']) . ' UTC.</p><form method="post">'
-                    . '<input type="hidden" name="nonce" value="' . htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') . '">'
-                    . '<input type="hidden" name="connection_id" value="' . htmlspecialchars($id, ENT_QUOTES, 'UTF-8') . '">'
-                    . '<button type="submit">Отозвать это подключение</button></form></section>';
-            }
-            if (!$shown) { echo '<p>Активных подключений пока нет.</p>'; }
-            echo '<p><a href="/">Главная CRM</a></p></html>'; exit;
+            header('Location: /ai-assistant/#connections', true, 302); exit;
         } catch (\Throwable) { $this->fail('temporarily_unavailable', 503); }
+    }
+
+    /**
+     * Active connections of the logged-in account for the /ai-assistant/ page:
+     * client name and dates only, never raw tokens or stored hashes.
+     *
+     * @return list<array{id:string,client:string,created_at:int,expires_at:int}>
+     */
+    public function connectionList(int $userId): array
+    {
+        $state = self::decode($this->row($userId, false)['mcp_oauth_state'] ?? null);
+        $list = [];
+        foreach ($state['tokens'] as $id => $entry) {
+            if (!empty($entry['revoked']) || ($entry['expires_at'] ?? 0) <= time()) { continue; }
+            $list[] = ['id' => (string)$id, 'client' => self::CLIENTS[$entry['client_id'] ?? ''] ?? 'AI',
+                'created_at' => (int)($entry['created_at'] ?? 0), 'expires_at' => (int)$entry['expires_at']];
+        }
+        return $list;
+    }
+
+    /** One-use CSRF nonce for the revoke forms on /ai-assistant/ (checked in connections()). */
+    public static function connectionsNonce(int $userId): string
+    {
+        $nonce = self::random();
+        $_SESSION['mcp_connections_csrf'] = ['nonce' => $nonce, 'user_id' => $userId, 'expires_at' => time() + 1800];
+        return $nonce;
     }
 
     /** The caller is the logged-in browser account, never a model-supplied user ID. */

@@ -179,6 +179,7 @@
   'delete' => 'Delete',
   'debug_log' => 'Debug Log',
   'debt' => 'Debt',
+  'ai_assistant' => 'AI assistant',
   'db_changes_log' => 'Database Change Log',
   'date' => 'Date',
   'customer_signature' => 'Customer signature',

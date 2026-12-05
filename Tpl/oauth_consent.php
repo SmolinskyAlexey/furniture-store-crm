@@ -62,14 +62,14 @@ $account = \System\Auth::$auth_user['display_name'] ?? \System\Auth::$auth_user[
                 <label><input type="checkbox" name="business_read" value="1" <?php echo ($businessRequested ?? false) ? 'checked required' : ''; ?>>
                 <strong>Дополнительно: чтение заказов<?php echo ($canCash ?? false) ? ', кассы' : ''; ?> и сверки</strong>
                 <p><?php echo $escape($businessScopeLabel ?? ''); ?></p>
-                <p>Бизнес-доступ v1. Суммы, даты, статусы, товары, услуги и ID записей — только чтение. Без этой отметки разрешается только каталог. Старые токены не расширяются автоматически.</p></label>
+                <p>Только просмотр: суммы, даты, статусы, товары и услуги. Без этой отметки помощник увидит только каталог.</p></label>
             </div>
             <?php endif; ?>
             <input type="hidden" name="consent_nonce" value="<?php echo $escape($nonce); ?>">
             <div class="actions"><button class="deny" name="decision" value="deny" type="submit" formnovalidate>Отмена</button><button class="allow" name="decision" value="allow" type="submit">Разрешить чтение</button></div>
         </form>
     </section>
-    <p class="footer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Доступ можно отозвать в разделе «Подключения AI-помощников» в Furniture.</span></p>
+    <p class="footer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Доступ можно отозвать в CRM, раздел «ИИ-помощник».</span></p>
 </main>
 </body>
 </html>

@@ -38,7 +38,7 @@ namespace {
         check(($rules[$uri][$key] ?? null) === $role, "{$uri} {$key}={$role}");
     }
     // Экраны продавца ролей не требуют
-    foreach (['/', '/orders/', '/ajax/orders/', '/catalog/', '/ajax/catalog/', '/clients/', '/shifts/', '/ajax/shifts/', '/ajax/refunds/'] as $uri) {
+    foreach (['/', '/orders/', '/ajax/orders/', '/catalog/', '/ajax/catalog/', '/clients/', '/shifts/', '/ajax/shifts/', '/ajax/refunds/', '/ai-assistant/'] as $uri) {
         check(!isset($rules[$uri]['role']) && !isset($rules[$uri]['write_role']), "{$uri} open to sellers");
     }
 

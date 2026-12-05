@@ -102,6 +102,7 @@ class Auth
 				if ( $auth::isAuthUser() ) {
                     try { $oauthReturn = \Controllers\API\OAuth::loginReturn($_POST['mcp_oauth'] ?? null); }
                     catch (\Throwable) { Response::showJSONError('Срок подключения OAuth истёк. Начните подключение заново.', 400, ['code'=>'oauth_login_expired']); }
+                    if ($oauthReturn === '/' && ($_POST['return'] ?? '') === 'ai-assistant') { $oauthReturn = '/ai-assistant/'; }
 					\System\Response::okJSON(['redirect_url'=>$oauthReturn]);
 				}
 				

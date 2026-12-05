@@ -97,6 +97,9 @@ class Router
 			# Admin -> Shifts
 			'/shifts/' 					=> ['controller' => \Controllers\Shifts::class, 			'method' => 'list', 		'title' => 'shifts' ],
 			'/ajax/shifts/' 			=> ['controller' => \Controllers\Shifts::class, 			'method' => 'ajax'],
+
+			# AI assistant (MCP connection help, for every signed-in user)
+			'/ai-assistant/' 			=> ['controller' => \Controllers\AiAssistant::class, 		'method' => 'page', 		'title' => 'ai_assistant'],
 			
 			# Admin -> Clients
 			'/clients/' 				=> ['controller' => \Controllers\Clients::class, 			'method' => 'list', 		'title' => 'clients',],

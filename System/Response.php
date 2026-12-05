@@ -153,7 +153,9 @@ class Response
 	public static function pageForbidden()
 	{
 		http_response_code(302);
-		header('Location: /login/');
+		// A shared link to the AI assistant page returns there after login (fixed allowlist, no open redirect).
+		$return = strtok((string)($_SERVER['REQUEST_URI'] ?? ''), '?') === '/ai-assistant/' ? '?return=ai-assistant' : '';
+		header('Location: /login/' . $return);
 		exit;
 	}
 

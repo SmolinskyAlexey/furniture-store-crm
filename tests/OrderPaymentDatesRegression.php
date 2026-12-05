@@ -36,7 +36,12 @@ namespace Models {
         public static function update($id, $values) { $GLOBALS['store']['order'] = $values; return true; }
         public static function getFullInfo($id) { return $GLOBALS['oldOrder']; }
     }
-    class Clients { public static function update($id, $values) { $GLOBALS['store']['client'] = $values; return true; } }
+    class Clients {
+        public static function update($id, $values) { $GLOBALS['store']['client'] = $values; return true; }
+        public static function getColumnValue($col, $where) { return $GLOBALS['client_phone'] ?? ''; }
+        public static function getFullInfoCustom($where) { return null; }
+        public static function insert($values) { $GLOBALS['store']['new_client'] = $values; return 77; }
+    }
     class Shifts {
         public static function getCurrentShiftId($id) { return 1; }
         public static function appendCashMovement($shift, $entry, $direction, $type = 'other') {
@@ -58,6 +63,7 @@ namespace Helpers {
     }
 }
 namespace {
+    require dirname(__DIR__) . '/Helpers/Processing/ClientPhone.php';
     require dirname(__DIR__) . '/Helpers/OrderPayments.php';
     require dirname(__DIR__) . '/Helpers/OrderSaveTransaction.php';
     require dirname(__DIR__) . '/Controllers/Orders.php';

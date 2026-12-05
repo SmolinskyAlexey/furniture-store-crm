@@ -16,6 +16,8 @@ $tests = [
     'ShiftsCashDatesRegression.php',
     'StockRegisterRollbackRegression.php',
     'RouterRolesRegression.php',
+    'AiAssistantPageRegression.php',
+    'ClientPhoneRegression.php',
     'CardDisplayRegression.php',
     'ImportDriversRegression.php',
     'LegacyExcelImportRegression.php',

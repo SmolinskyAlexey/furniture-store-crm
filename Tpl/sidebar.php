@@ -60,6 +60,13 @@ $menu_config = [
         'text_key' => 'shifts',
         'condition' => true
     ],
+    [
+        'url' => '/ai-assistant/',
+        'page' => 'ai-assistant',
+        'icon' => '🤖',
+        'text_key' => 'ai_assistant',
+        'condition' => true
+    ],
 
 
 

@@ -11,6 +11,7 @@ defined('PATH') or die;
 
 		<input type="hidden" name="action" value="login" />
         <input type="hidden" name="mcp_oauth" value="<?php echo htmlspecialchars(\Controllers\API\OAuth::loginTicket($_GET['mcp_oauth'] ?? null), ENT_QUOTES, 'UTF-8'); ?>" />
+        <input type="hidden" name="return" value="<?php echo ($_GET['return'] ?? '') === 'ai-assistant' ? 'ai-assistant' : ''; ?>" />
 
 		<label for="user" style="font-weight:600; display:block; margin-bottom:5px;"><?php echo \System\Lang::getText('login'); ?></label>
 		<input type="text" id="user" name="login" class="input-field" placeholder="<?php echo \System\Lang::getText('enter_login'); ?>" required />
@@ -47,7 +48,7 @@ self::addJsInline("
 		.then(res => {
 			if (res.status === 'ok') {
                 const target = res.redirect_url;
-                window.location.href = typeof target === 'string' && /^\/mcp\/oauth\/authorize\/\?mcp_login=olr_[A-Za-z0-9_-]{43}$/.test(target) ? target : '/';
+                window.location.href = typeof target === 'string' && (target === '/ai-assistant/' || /^\/mcp\/oauth\/authorize\/\?mcp_login=olr_[A-Za-z0-9_-]{43}$/.test(target)) ? target : '/';
 			} else {
 				document.getElementById('errorBox').style.display = 'block';
                 if (res.code === 'oauth_login_expired') document.getElementById('errorBox').textContent = res.error;

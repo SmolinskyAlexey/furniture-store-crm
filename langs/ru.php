@@ -179,6 +179,7 @@
   'delete' => 'Удалить',
   'debug_log' => 'Журнал отладки',
   'debt' => 'Долг',
+  'ai_assistant' => 'ИИ-помощник',
   'db_changes_log' => 'Журнал изменений БД',
   'date' => 'Дата',
   'customer_signature' => 'Подпись клиента',
