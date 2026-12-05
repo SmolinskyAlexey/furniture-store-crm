@@ -42,9 +42,16 @@ namespace Models {
         public static function getFullInfoCustom($where) { return null; }
         public static function orderCandidates($phone, $email = '') {
             $GLOBALS['store']['lookup_phone'] = $phone;
-            return $GLOBALS['candidates'] ?? [];
+            $cards = $GLOBALS['candidates'] ?? [];
+            return ['by' => $cards ? 'phone' : '', 'cards' => $cards, 'truncated' => false];
         }
-        public static function resolveOrderClient($cards, $name, $choice = '') {
+        public static function acceptedOrderChoice($lookup, $name, $choice, $key) {
+            return $key === 'key-' . count($lookup['cards']) . '-' . $name ? $choice : '';
+        }
+        public static function orderChoiceReply($lookup, $name) {
+            return ['error' => 'choose', 'data' => ['code' => 'client_choice', 'can_create' => $name !== '', 'clients' => $lookup['cards']]];
+        }
+        public static function resolveOrderClient($cards, $name, $choice = '', $truncated = false) {
             $GLOBALS['store']['resolve'] = [count($cards), $name, $choice];
             if ($choice === 'new') return ['id' => 0, 'ask' => false];
             if ($choice !== '') return ['id' => (int)$choice, 'ask' => false];
@@ -160,6 +167,9 @@ namespace {
             $GLOBALS['candidates'] = [['id' => 5, 'name' => 'Ольга <b>', 'phone' => '0501234567', 'orders_count' => '2', 'last_order_at' => '2026-03-01 10:00:00']];
             if ($scenario === 'client_pick') $_POST['client_choice'] = '5';
             if ($scenario === 'client_new') $_POST['client_choice'] = 'new';
+            // An answer given for other cards or another name (client_choice_key differs): asked again
+            if ($scenario === 'client_stale') $_POST['client_choice'] = 'new';
+            $_POST['client_choice_key'] = $scenario === 'client_stale' ? 'key-1-Ольга' : 'key-1-Мария';
         }
         $GLOBALS['store'] = ['sentinel' => 'untouched'];
         $GLOBALS['cashCalls'] = 0;
@@ -206,7 +216,7 @@ namespace {
     $count = 0;
     foreach (['add', 'edit', 'delete', 'refund_add', 'refund_edit'] as $action) {
         $scenarios = ['zero:', 'valid:', 'failure:', 'clear:', 'complete:'];
-        if ($action === 'add') array_push($scenarios, 'client_ask:', 'client_pick:', 'client_new:');
+        if ($action === 'add') array_push($scenarios, 'client_ask:', 'client_pick:', 'client_new:', 'client_stale:');
         foreach (array_keys(\Helpers\OrderPayments::FIELDS) as $field) {
             $scenarios[] = 'missing:' . $field;
             $scenarios[] = 'invalid:' . $field;
@@ -227,13 +237,13 @@ namespace {
             check($status === 0 && is_array($result), "$action/$scenario: $raw $errors");
             $blockedDelete = $action === 'delete' && in_array($scenario, ['paid:', 'refund:', 'independent_cash:'], true);
             if (str_starts_with($scenario, 'missing:') || str_starts_with($scenario, 'invalid:')
-                || in_array($scenario, ['failure:', 'invalid_type:', 'relinked:', 'client_ask:'], true) || $blockedDelete
+                || in_array($scenario, ['failure:', 'invalid_type:', 'relinked:', 'client_ask:', 'client_stale:'], true) || $blockedDelete
                 || ($action !== 'delete' && $scenario === 'deleted:')) {
                 check($result['response']['status'] === 'error' && $result['store'] === ['sentinel' => 'untouched'] && !$result['committed'], "$action/$scenario rejects without persisting");
                 if ($scenario === 'failure:') check($result['rolled_back'], 'Partial order and first cash movement rolled back');
-                if ($scenario === 'client_ask:') {
+                if ($scenario === 'client_ask:' || $scenario === 'client_stale:') {
                     check(($result['response']['code'] ?? '') === 'client_choice' && $result['response']['can_create'] === true
-                        && $result['response']['clients'] === [['id' => 5, 'name' => 'Ольга <b>', 'phone' => '0501234567', 'orders_count' => 2, 'last_order_at' => '01.03.2026']],
+                        && $result['response']['clients'][0]['id'] === 5,
                         'Another name on a known phone: the cards are offered, no client or order is saved: ' . json_encode($result['response'], JSON_UNESCAPED_UNICODE));
                 }
             } else {

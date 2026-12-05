@@ -59,5 +59,36 @@ check(Clients::resolveOrderClient($one, 'Ольга', 'new') === $take(0), 'a ne
 check(Clients::resolveOrderClient($cards, '', 'new') === $ask, 'a new card needs a name: asked again');
 check(Clients::resolveOrderClient($one, 'Мария', '12') === $ask, 'a card that does not have this phone cannot be chosen');
 check(Clients::resolveOrderClient($one, 'Мария', '5 OR 1') === $ask, 'only a card id or new is accepted');
+check(Clients::resolveOrderClient($one, 'Ольга', '12') === $ask, 'an answer that fits no card is asked again, not replaced by the name match');
+$twins = [['id' => 20, 'name' => 'Ольга', 'last_order_at' => null], ['id' => 21, 'name' => ' ольга', 'last_order_at' => null], ['id' => 22, 'name' => 'Иван', 'last_order_at' => null]];
+check(Clients::resolveOrderClient($twins, 'Ольга') === $ask, 'two cards with the same name and phone can be two people: asked, not the first one');
+check(Clients::resolveOrderClient($twins, 'Ольга', '21') === $take(21), 'the manager chose one of them');
+check(Clients::resolveOrderClient($twins, 'Иван') === $take(22), 'the only card with this name is still taken');
+check(Clients::resolveOrderClient($one, 'Ольга', '', true) === $ask, 'not every card was read: nothing is taken silently');
+check(Clients::resolveOrderClient($one, 'Мария', '5', true) === $take(5), 'not every card was read: the manager chose');
+
+// The answer counts only for the cards and the name it was given for
+$lookup = ['by' => 'phone', 'cards' => $twins, 'truncated' => false];
+$key = Clients::orderChoiceKey($lookup, 'Ольга');
+check(strlen($key) === 32 && $key === Clients::orderChoiceKey(['by' => 'phone', 'cards' => array_reverse($twins), 'truncated' => false], ' ОЛЬГА '), 'the key does not depend on card order, case or spaces');
+check($key !== Clients::orderChoiceKey($lookup, 'Мария'), 'another name: another key');
+check($key !== Clients::orderChoiceKey(['by' => 'phone', 'cards' => array_slice($twins, 0, 2), 'truncated' => false], 'Ольга'), 'other cards (another phone, a card added meanwhile): another key');
+check($key !== Clients::orderChoiceKey(['by' => 'email'] + $lookup, 'Ольга'), 'found by email: another key');
+check(Clients::acceptedOrderChoice($lookup, 'Ольга', ' 21 ', $key) === '21', 'the answer for these cards and this name is taken');
+check(Clients::acceptedOrderChoice($lookup, 'Мария', 'new', $key) === '', 'the name changed after the answer: the old answer is dropped');
+check(Clients::acceptedOrderChoice($lookup, 'Ольга', 'new', '') === '', 'an answer without a key is dropped');
+check(Clients::acceptedOrderChoice($lookup, 'Ольга', ['new'], $key) === '' && Clients::acceptedOrderChoice($lookup, 'Ольга', 'new', ['x']) === '', 'only strings are accepted');
+
+// The question names what matched, lists the cards with the same name first and says when not all are shown
+$reply = Clients::orderChoiceReply($lookup, 'Иван');
+check($reply['data']['code'] === 'client_choice' && $reply['data']['can_create'] === true && $reply['data']['choice_key'] === Clients::orderChoiceKey($lookup, 'Иван'), 'the reply carries the key for this question');
+check(array_column($reply['data']['clients'], 'id') === [22, 20, 21], 'the card with the same name is first: ' . json_encode(array_column($reply['data']['clients'], 'id')));
+$reply = Clients::orderChoiceReply($lookup, 'Ольга');
+check(str_contains($reply['error'], 'с таким же именем') && str_starts_with($reply['error'], 'Этот телефон') && $reply['data']['matched_by'] === 'phone', 'several cards with the same name: ' . $reply['error']);
+$reply = Clients::orderChoiceReply(['by' => 'email', 'cards' => [['id' => 5, 'name' => '<b>Ольга</b>', 'phone' => '', 'orders_count' => '2', 'last_order_at' => '2026-03-01 10:00:00']], 'truncated' => false], 'Мария');
+check(str_starts_with($reply['error'], 'Этот email уже есть в карточке клиента с другим именем') && $reply['data']['matched_by'] === 'email', 'found by email, not by phone: ' . $reply['error']);
+check($reply['data']['clients'] === [['id' => 5, 'name' => '<b>Ольга</b>', 'phone' => '', 'orders_count' => 2, 'last_order_at' => '01.03.2026']], 'card fields as data');
+$reply = Clients::orderChoiceReply(['by' => 'phone', 'cards' => $twins, 'truncated' => true], '');
+check($reply['data']['can_create'] === false && $reply['data']['truncated'] === true && str_contains($reply['error'], 'показаны первые ' . Clients::ORDER_CANDIDATES_LIMIT), 'more cards than read: said so: ' . $reply['error']);
 
 echo "PASS: client status, source and debt filters\n";

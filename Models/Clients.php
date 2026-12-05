@@ -167,19 +167,19 @@ class Clients extends _Base_ {
 			LIMIT ' . max(1, $limit));
 	}
 
-	/** The most cards offered to the manager for one phone. */
-	public const ORDER_CANDIDATES_LIMIT = 20;
+	/** The most cards read for one phone (production has at most 9); with more the manager always decides. */
+	public const ORDER_CANDIDATES_LIMIT = 100;
 
 	/**
 	 * Cards an order without a chosen client may belong to: those with its phone, else those with its email.
 	 * Oldest first, with the number and date of their orders, so the manager can tell them apart.
+	 *
+	 * @return array{by:string, cards:list<array<string,mixed>>, truncated:bool} by: 'phone', 'email' or '' (no card)
 	 */
 	public static function orderCandidates(string $phone, string $email = ''): array
 	{
 		global $SQL;
-		$phone = trim($phone);
-		$email = trim($email);
-		foreach (['phone' => $phone, 'email' => $email] as $column => $value) {
+		foreach (['phone' => trim($phone), 'email' => trim($email)] as $column => $value) {
 			if ($value === '') {
 				continue;
 			}
@@ -191,23 +191,29 @@ class Clients extends _Base_ {
 				FROM `clients` cl
 				WHERE cl.`$column` = '" . $SQL->escape($value) . "'
 				ORDER BY cl.`id` ASC
-				LIMIT " . self::ORDER_CANDIDATES_LIMIT);
+				LIMIT " . (self::ORDER_CANDIDATES_LIMIT + 1));
 			if ($rows) {
-				return $rows;
+				return [
+					'by' => $column,
+					'cards' => array_slice($rows, 0, self::ORDER_CANDIDATES_LIMIT),
+					'truncated' => count($rows) > self::ORDER_CANDIDATES_LIMIT,
+				];
 			}
 		}
-		return [];
+		return ['by' => '', 'cards' => [], 'truncated' => false];
 	}
 
 	/**
 	 * Which card a new order without a chosen client goes to. One phone can be a family's or a contact person's,
-	 * so a card is taken silently only when it is clearly the same client: the same name, or no name typed and
-	 * a single card. Otherwise the manager decides ($choice: a card id from $cards, or 'new').
+	 * and two cards with the same name and phone can still be two people, so a card is taken silently only when
+	 * it is clearly the one: the only card with the same name, or no name typed and a single card. Otherwise the
+	 * manager decides ($choice: a card id from $cards, or 'new'; see acceptedOrderChoice()).
 	 *
 	 * @param list<array{id:mixed,name:mixed}> $cards from orderCandidates()
+	 * @param bool $truncated not every card was read: nothing is taken silently
 	 * @return array{id:int, ask:bool} id 0 without ask: a new card is created (when a name is typed)
 	 */
-	public static function resolveOrderClient(array $cards, string $name, string $choice = ''): array
+	public static function resolveOrderClient(array $cards, string $name, string $choice = '', bool $truncated = false): array
 	{
 		if (!$cards) {
 			return ['id' => 0, 'ask' => false];
@@ -224,16 +230,82 @@ class Clients extends _Base_ {
 				}
 			}
 		}
+		if ($choice !== '' || $truncated) {
+			return ['id' => 0, 'ask' => true];
+		}
 		if ($wanted !== '') {
-			foreach ($cards as $card) {
-				if (self::sameNameKey((string)$card['name']) === $wanted) {
-					return ['id' => (int)$card['id'], 'ask' => false];
-				}
+			$same = array_values(array_filter($cards, static fn(array $card): bool => self::sameNameKey((string)$card['name']) === $wanted));
+			if (count($same) === 1) {
+				return ['id' => (int)$same[0]['id'], 'ask' => false];
 			}
 		} elseif (count($cards) === 1) {
 			return ['id' => (int)$cards[0]['id'], 'ask' => false];
 		}
 		return ['id' => 0, 'ask' => true];
+	}
+
+	/**
+	 * Ties the manager's answer to what was asked: the cards found and the typed name. When the phone, email or
+	 * name changes, or a card is added meanwhile, the old answer no longer fits and the manager is asked again.
+	 */
+	public static function orderChoiceKey(array $lookup, string $name): string
+	{
+		$ids = array_map(static fn(array $card): int => (int)$card['id'], $lookup['cards'] ?? []);
+		sort($ids);
+		return substr(hash('sha256', json_encode([(string)($lookup['by'] ?? ''), $ids, self::sameNameKey($name), !empty($lookup['truncated'])])), 0, 32);
+	}
+
+	/** The answer sent with the order, or '' when it was given for other cards or another name. */
+	public static function acceptedOrderChoice(array $lookup, string $name, mixed $choice, mixed $key): string
+	{
+		if (!is_string($choice) || !is_string($key) || trim($choice) === '') {
+			return '';
+		}
+		return hash_equals(self::orderChoiceKey($lookup, $name), $key) ? trim($choice) : '';
+	}
+
+	/**
+	 * The question to the manager: why the order is not saved yet, and the cards to choose from (those with the
+	 * same name first). Card names are data: the page shows them as text.
+	 *
+	 * @return array{error:string, data:array<string,mixed>}
+	 */
+	public static function orderChoiceReply(array $lookup, string $name): array
+	{
+		$wanted = self::sameNameKey($name);
+		$canCreate = $wanted !== '';
+		$cards = $lookup['cards'] ?? [];
+		$isSame = static fn(array $card): bool => $canCreate && self::sameNameKey((string)$card['name']) === $wanted;
+		$same = array_values(array_filter($cards, $isSame));
+		$cards = array_merge($same, array_values(array_filter($cards, static fn(array $card): bool => !$isSame($card))));
+		$what = ($lookup['by'] ?? '') === 'email' ? 'Этот email' : 'Этот телефон';
+		if (!$canCreate) {
+			$error = $what . ' есть в нескольких карточках клиентов. Выберите карточку или впишите имя клиента, чтобы создать новую.';
+		} elseif (count($same) > 1) {
+			$error = $what . ' есть в нескольких карточках клиента с таким же именем. Выберите карточку или создайте новую.';
+		} elseif (count($same) === 1) {
+			$error = $what . ' есть в нескольких карточках клиентов. Выберите карточку или создайте новую.';
+		} else {
+			$error = $what . (count($cards) === 1 ? ' уже есть в карточке клиента с другим именем.' : ' уже есть в карточках клиентов с другими именами.')
+				. ' Выберите карточку или создайте новую.';
+		}
+		if (!empty($lookup['truncated'])) {
+			$error .= ' Карточек больше ' . self::ORDER_CANDIDATES_LIMIT . ', показаны первые ' . self::ORDER_CANDIDATES_LIMIT . '.';
+		}
+		return ['error' => $error, 'data' => [
+			'code' => 'client_choice',
+			'can_create' => $canCreate,
+			'matched_by' => (string)($lookup['by'] ?? ''),
+			'truncated' => !empty($lookup['truncated']),
+			'choice_key' => self::orderChoiceKey($lookup, $name),
+			'clients' => array_map(static fn(array $card): array => [
+				'id' => (int)$card['id'],
+				'name' => (string)($card['name'] ?? ''),
+				'phone' => (string)($card['phone'] ?? ''),
+				'orders_count' => (int)($card['orders_count'] ?? 0),
+				'last_order_at' => empty($card['last_order_at']) ? '' : date('d.m.Y', strtotime((string)$card['last_order_at'])),
+			], $cards),
+		]];
 	}
 
 	/** A name compared without case and extra spaces. */

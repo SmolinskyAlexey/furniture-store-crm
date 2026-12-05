@@ -410,26 +410,15 @@ class Orders extends _Base_
 
 			if (empty($clientId)) {
 				// A card with this phone (or email) is taken only when it is clearly the same client. One phone can be
-				// a family's: with another name the manager picks a card or a new one, nothing is saved before that.
+				// a family's: with another name, or several cards, the manager picks a card or a new one, nothing is
+				// saved before that. The answer counts only for the cards and name it was given for (client_choice_key).
 				$clientName = is_string($clientName) ? $clientName : '';
-				$candidates = \Models\Clients::orderCandidates($clientPhone, is_string($clientEmail) ? $clientEmail : '');
-				$choice = $_POST['client_choice'] ?? '';
-				$resolved = \Models\Clients::resolveOrderClient($candidates, $clientName, is_string($choice) ? $choice : '');
+				$lookup = \Models\Clients::orderCandidates($clientPhone, is_string($clientEmail) ? $clientEmail : '');
+				$choice = \Models\Clients::acceptedOrderChoice($lookup, $clientName, $_POST['client_choice'] ?? '', $_POST['client_choice_key'] ?? '');
+				$resolved = \Models\Clients::resolveOrderClient($lookup['cards'], $clientName, $choice, $lookup['truncated']);
 				if ($resolved['ask']) {
-					$canCreate = trim($clientName) !== '';
-					\System\Response::showJSONError(
-						$canCreate
-							? 'Этот телефон уже есть в карточке клиента с другим именем. Выберите карточку или создайте новую.'
-							: 'Этот телефон есть в нескольких карточках клиентов. Выберите карточку или впишите имя клиента, чтобы создать новую.',
-						200,
-						['code' => 'client_choice', 'can_create' => $canCreate, 'clients' => array_map(static fn(array $card): array => [
-							'id' => (int)$card['id'],
-							'name' => (string)($card['name'] ?? ''),
-							'phone' => (string)($card['phone'] ?? ''),
-							'orders_count' => (int)($card['orders_count'] ?? 0),
-							'last_order_at' => empty($card['last_order_at']) ? '' : date('d.m.Y', strtotime((string)$card['last_order_at'])),
-						], $candidates)]
-					);
+					$reply = \Models\Clients::orderChoiceReply($lookup, $clientName);
+					\System\Response::showJSONError($reply['error'], 200, $reply['data']);
 				}
 				$clientId = $resolved['id'];
 			}

@@ -76,16 +76,19 @@ window.chooseOrderClient = (result) => new Promise(resolve => {
     if (first && first.focus) first.focus();
 });
 
-// Keeps the manager's answer in the form, so a later save attempt of the same order does not ask again
-window.setOrderClientChoice = (form, choice) => {
-    let input = form.querySelector('input[name="client_choice"]');
-    if (!input) {
-        input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'client_choice';
-        form.appendChild(input);
+// Keeps the manager's answer in the form, so a later save attempt of the same order does not ask again.
+// The key ties it to the cards and name it was given for: after the phone or name changes the server asks again.
+window.setOrderClientChoice = (form, choice, key) => {
+    for (const [name, value] of [['client_choice', choice], ['client_choice_key', key || '']]) {
+        let input = form.querySelector('input[name="' + name + '"]');
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            form.appendChild(input);
+        }
+        input.value = value;
     }
-    input.value = choice;
 };
 
 window.universalHandleObjectCreateOrUpdate = async (objectType, objectId, event) => {
@@ -142,8 +145,9 @@ window.universalHandleObjectCreateOrUpdate = async (objectType, objectId, event)
         if (objectType === 'orders' && is_new && result.code === 'client_choice' && Array.isArray(result.clients)) {
             const choice = await window.chooseOrderClient(result);
             if (choice === null) return;
-            window.setOrderClientChoice(form, choice);
+            window.setOrderClientChoice(form, choice, result.choice_key);
             formData.set('client_choice', choice);
+            formData.set('client_choice_key', result.choice_key || '');
             const retry = await fetch('/ajax/' + objectType + '/', {method: 'POST', body: formData});
             result = await retry.json();
             if (!retry.ok) throw new Error(result.error || 'Ошибка при сохранении данных');

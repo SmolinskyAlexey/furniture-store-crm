@@ -22,7 +22,7 @@ async function save(pick, firstReply = null) {
     let closed = false;
     const inputs = [];
     const form = {
-        querySelector: selector => selector === 'input[name="client_choice"]' ? (inputs[0] || null) : null,
+        querySelector: selector => inputs.find(input => selector === 'input[name="' + input.name + '"]') || null,
         appendChild(child) { inputs.push(child); },
     };
     const classes = {add() {}, remove() {}};
@@ -33,7 +33,7 @@ async function save(pick, firstReply = null) {
         constructor() { this.fields = {client_name: 'Мария'}; for (const input of inputs) this.fields[input.name] = input.value; }
         set(k, v) { this.fields[k] = v; }
     }
-    const offer = {status: 'error', code: 'client_choice', can_create: true, error: 'Выберите карточку',
+    const offer = {status: 'error', code: 'client_choice', can_create: true, error: 'Выберите карточку', choice_key: 'k1',
         clients: [{id: 5, name: '<img src=x onerror=alert(1)>', phone: '0501234567', orders_count: 2, last_order_at: '01.03.2026'}]};
     const context = {
         window: {
@@ -68,13 +68,15 @@ test('the cards are offered as text, and the chosen card is sent with the order'
     assert.equal(r.bodies.length, 2);
     assert.equal(r.bodies[0].client_choice, undefined);
     assert.equal(r.bodies[1].client_choice, '5');
+    assert.equal(r.bodies[1].client_choice_key, 'k1', 'the answer is sent with the key of the question it answers');
     assert.deepEqual(r.buttons.map(b => b.textContent), [
         '<img src=x onerror=alert(1)>, 0501234567 — заказов: 2, последний 01.03.2026',
         'Создать новую карточку клиента',
         'Отмена',
     ]);
     assert.equal(r.dialog.removed, true);
-    assert.equal(r.inputs[0].value, '5', 'the answer stays in the form for a later attempt');
+    assert.deepEqual(r.inputs.map(input => [input.name, input.value]), [['client_choice', '5'], ['client_choice_key', 'k1']],
+        'the answer and its key stay in the form for a later attempt');
     assert.equal(r.closed, true);
 });
 
