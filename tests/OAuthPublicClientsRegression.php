@@ -36,8 +36,16 @@ $refresh=['client_id'=>'furniture-claude','grant_type'=>'refresh_token','refresh
 $second=$oauth->exchange($refresh);
 check($oauth->principal('Bearer '.$first['access_token'])===null,'Refresh rotates access token');
 check($oauth->principal('Bearer '.$second['access_token'])['connection_id']===$family,'Connection binding survives refresh');
-reject(fn()=>$oauth->exchange($refresh),'Refresh replay rejected');
-check($oauth->principal('Bearer '.$second['access_token'])===null,'Refresh replay revokes its entire family');
+$retry=$oauth->exchange($refresh);
+check($oauth->principal('Bearer '.$retry['access_token'])['connection_id']===$family,'Grace retry of the previous refresh keeps the connection');
+$raced=$oauth->exchange(array_replace($refresh,['refresh_token'=>$second['refresh_token']]));
+check($oauth->principal('Bearer '.$raced['access_token'])['connection_id']===$family,'The other answer of the race also works inside the window');
+reject(fn()=>$oauth->exchange(array_replace($refresh,['refresh_token'=>$retry['refresh_token']])),'Answer replaced by the next rotation no longer works');
+$aged=json_decode($store->users[1]['mcp_oauth_state'],true);
+foreach($aged['tokens'] as &$agedEntry) { $agedEntry['rotated_at']=time()-600; } unset($agedEntry);
+$store->users[1]['mcp_oauth_state']=json_encode($aged);
+reject(fn()=>$oauth->exchange(array_replace($refresh,['refresh_token'=>$second['refresh_token']])),'Refresh replay after the grace window rejected');
+check($oauth->principal('Bearer '.$raced['access_token'])===null,'Refresh replay after the grace window revokes its entire family');
 check($oauth->principal('Bearer '.$seller['access_token'])['user']['id']===2,'Other account survives replay revocation');
 [$one]=mint($oauth);[$other]=mint($oauth);
 $oauth->revokeToken($one['access_token'],'furniture-claude');
@@ -83,6 +91,11 @@ for($i=0;$i<20;$i++) {
 }
 [$connection]=mint($reconnect);
 check($reconnect->principal('Bearer '.$connection['access_token'])!==null,'Revoked connections do not exhaust active slots on reconnect');
+$evictStore=new OAuthFixtureStorage();$evict=new OAuth($evictStore);
+[$oldest]=mint($evict);
+for($i=0;$i<15;$i++)mint($evict);
+[$newest]=mint($evict,1,'furniture-chatgpt');
+check($evict->principal('Bearer '.$oldest['access_token'])===null && $evict->principal('Bearer '.$newest['access_token'])!==null,'17th login evicts the oldest connection instead of failing');
 $envOrigin=$_ENV['MCP_PUBLIC_ORIGIN'];unset($_ENV['MCP_PUBLIC_ORIGIN']);
 $_SERVER['MCP_PUBLIC_ORIGIN']='https://furniture.apache-fixture.example';
 check(OAuth::origin()==='https://furniture.apache-fixture.example','Trusted Apache SetEnv public origin');

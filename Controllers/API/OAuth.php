@@ -7,6 +7,10 @@ final class OAuth
 {
     private const ACCESS_TTL = 900;
     private const REFRESH_TTL = 2592000;
+    /** A repeat of the refresh token rotated this many seconds ago is a lost response or a parallel refresh, not theft. */
+    private const REFRESH_REUSE_GRACE = 120;
+    private const MAX_FAMILIES = 16;
+    private const USED_REFRESH_KEEP = 256;
     public const BUSINESS_VERSION = 1;
     public const SUPPORTED_SCOPES = ['mcp', 'furniture.orders.read', 'furniture.cash.read'];
     private const CLIENTS = ['furniture-chatgpt' => 'ChatGPT', 'furniture-claude' => 'Claude', 'furniture-codex' => 'Codex', 'furniture-dify' => 'Dify', 'furniture-grok' => 'Grok'];
@@ -288,27 +292,42 @@ final class OAuth
                     || !hash_equals($code['redirect_uri'], self::scalar($input, 'redirect_uri', 300))
                     || preg_match('/^[A-Za-z0-9._~-]{43,128}$/D', $verifier) !== 1
                     || !hash_equals($code['code_challenge'], self::challenge($verifier))) { return null; }
-                if (count($state['tokens']) >= 16) { throw new \RuntimeException('invalid_request'); }
+                // Abandoned connections must not block a new login: drop the oldest families first.
+                if (count($state['tokens']) >= self::MAX_FAMILIES) {
+                    uasort($state['tokens'], static fn (array $a, array $b): int => ($a['created_at'] ?? 0) <=> ($b['created_at'] ?? 0));
+                    $state['tokens'] = array_slice($state['tokens'], count($state['tokens']) - self::MAX_FAMILIES + 1, null, true);
+                }
                 unset($state['codes'][$hash]); $family = self::random();
                 $entry = ['client_id' => $client, 'resource' => self::resource(), 'scope' => $code['scope'] ?? 'mcp', 'business_version' => $code['business_version'] ?? 0, 'created_at' => time(),
                     'expires_at' => time() + self::REFRESH_TTL, 'revoked' => false, 'used_refresh' => []] + $binding['identity'];
             } else {
-                $family = null; $entry = null;
+                $family = null; $entry = null; $graceRetry = false; $now = time();
                 foreach ($state['tokens'] as $key => $candidate) {
                     if (($candidate['client_id'] ?? '') !== $client) { continue; }
+                    $inGrace = $now - (int) ($candidate['rotated_at'] ?? 0) <= self::REFRESH_REUSE_GRACE;
                     if (in_array($hash, $candidate['used_refresh'] ?? [], true)) {
+                        // A retry of the token rotated a moment ago (lost response, parallel refresh) is not theft.
+                        if ($inGrace && hash_equals((string) ($candidate['previous_refresh_hash'] ?? ''), $hash)) {
+                            $family = $key; $entry = $candidate; $graceRetry = true; break;
+                        }
                         $state['tokens'][$key]['revoked'] = true; return null; // committed replay revocation
                     }
-                    if (hash_equals((string) ($candidate['refresh_hash'] ?? ''), $hash)) { $family = $key; $entry = $candidate; break; }
+                    if (hash_equals((string) ($candidate['refresh_hash'] ?? ''), $hash)
+                        || ($inGrace && in_array($hash, $candidate['grace_refresh'] ?? [], true))) { $family = $key; $entry = $candidate; break; }
                 }
                 if (!is_string($family) || !is_array($entry) || !empty($entry['revoked'])
                     || ($entry['expires_at'] ?? 0) <= time() || ($entry['resource'] ?? '') !== self::resource()
                     || !$this->sameIdentity($entry, $binding['identity'])) { return null; }
-                if (count($entry['used_refresh']) >= 4096) { $state['tokens'][$family]['revoked'] = true; return null; }
                 // Refresh never upgrades an old catalog token, even if the client requests new scopes.
                 $requested = self::scalar($input, 'scope', 100);
                 if ($requested !== '' && self::scope($requested) !== ($entry['scope'] ?? 'mcp')) { throw new \RuntimeException('invalid_scope'); }
-                $entry['used_refresh'][] = $hash;
+                if ($graceRetry) {
+                    // Both answers of the race stay usable until the grace window ends; whichever the client kept works.
+                    $entry['grace_refresh'] = array_slice(array_merge($entry['grace_refresh'] ?? [], [(string) ($entry['refresh_hash'] ?? '')]), -4);
+                } else {
+                    $entry['used_refresh'] = array_slice(array_merge($entry['used_refresh'] ?? [], [$hash]), -self::USED_REFRESH_KEEP);
+                    $entry['previous_refresh_hash'] = $hash; $entry['rotated_at'] = $now; $entry['grace_refresh'] = [];
+                }
             }
             $access = 'foa1.' . $userId . '.' . self::random(); $refresh = 'for1.' . $userId . '.' . self::random();
             $entry['access_hash'] = hash('sha256', $access); $entry['refresh_hash'] = hash('sha256', $refresh);

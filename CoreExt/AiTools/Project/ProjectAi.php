@@ -15,7 +15,7 @@ use CoreExt\AiTools\Core\AiKernel;
  */
 final class ProjectAi
 {
-    public const SERVER_RELEASE = 'furniture-2026.12.06.1';
+    public const SERVER_RELEASE = 'furniture-2026.12.06.2';
     public static function kernel(): AiKernel
     {
         $kernel = new AiKernel();
