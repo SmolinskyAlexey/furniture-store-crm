@@ -5,8 +5,8 @@ namespace Controllers\API;
 /** Public PKCE OAuth adapted from Converter; persistence and grants belong to Furniture. */
 final class OAuth
 {
-    private const ACCESS_TTL = 900;
-    private const REFRESH_TTL = 2592000;
+    private const ACCESS_TTL = 3600;
+    private const REFRESH_TTL = 31536000;
     /** A repeat of the refresh token rotated this many seconds ago is a lost response or a parallel refresh, not theft. */
     private const REFRESH_REUSE_GRACE = 120;
     private const MAX_FAMILIES = 16;
