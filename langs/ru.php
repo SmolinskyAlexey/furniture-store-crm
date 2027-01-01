@@ -189,6 +189,7 @@
   'is_active' => 'Активен',
   'ai_assistant' => 'ИИ-помощник',
   'db_changes_log' => 'Журнал изменений БД',
+  'users_login_log' => 'Журнал входов',
   'date' => 'Дата',
   'customer_signature' => 'Подпись клиента',
   'customer' => 'клиент',

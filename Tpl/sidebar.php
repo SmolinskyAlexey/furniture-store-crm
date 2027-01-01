@@ -204,6 +204,14 @@ $menu_config = [
         'class' => 'admin-block-menu-item'
     ],
     [
+        'url' => '/users_login_log/',
+        'page' => 'users_login_log',
+        'icon' => '- ',
+        'text_key' => 'users_login_log',
+        'condition' => !empty(\System\Auth::$auth_user["isRootAdmin"]),
+        'class' => 'admin-block-menu-item'
+    ],
+    [
         'url' => '/team_users/',
         'page' => 'team_users',
         'icon' => '- ',

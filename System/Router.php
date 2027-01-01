@@ -116,6 +116,7 @@ class Router
 			#Admin -> Users
 			'/users/'					=> ['controller' => \Controllers\Users::class, 				'method' => 'list', 		'title' => 'users',],
 			'/ajax/users/'				=> ['controller' => \Controllers\Users::class, 				'method' => 'ajax'],
+			'/users_login_log/'			=> ['controller' => \Controllers\Users::class, 				'method' => 'loginLog', 	'title' => 'users_login_log', 'role' => 'root'],
 
 			#Admin -> Users
 			'/attributes/'				=> ['controller' => \Controllers\Attributes::class, 		'method' => 'list', 		'title' => 'attributes', 'role' => 'admin'],

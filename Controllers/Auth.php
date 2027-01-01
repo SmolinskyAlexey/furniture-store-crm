@@ -57,6 +57,8 @@ class Auth
 		
 		
 		
+		\Models\UsersLoginLog::add(\System\Auth::getAuthUserId(), 'logout');
+		
 		//-----------
 		session_destroy();
 		

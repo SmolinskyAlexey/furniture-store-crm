@@ -133,6 +133,15 @@ CREATE TABLE IF NOT EXISTS `cp_users` (
   KEY `user_login` (`user_login`),
   KEY `auth_token` (`auth_token`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `cp_users_login_log` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned NOT NULL DEFAULT 0,
+  `event` enum('login','failed','logout') NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `IP` varchar(45) NOT NULL DEFAULT '',
+  `device_info` varchar(255) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `daily_cash_balance` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `date` date NOT NULL,

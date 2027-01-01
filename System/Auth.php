@@ -28,10 +28,9 @@ class Auth
     {
         
 		$user = \Models\Users::getFullInfoCustom(['user_login' => $unique_val]);
+		$pass_match = false;
 
 		if (!empty($user)) {
-			
-			$pass_match = false;
 			
 			if (password_verify($pass, $user['user_pass'])) {
 				$pass_match = true;
@@ -61,6 +60,8 @@ class Auth
 				
 			}
 		}
+		
+		\Models\UsersLoginLog::add((int)($user['id'] ?? 0), $pass_match ? 'login' : 'failed');
 		
 		
 		

@@ -189,6 +189,7 @@
   'is_active' => 'Active',
   'ai_assistant' => 'AI assistant',
   'db_changes_log' => 'Database Change Log',
+  'users_login_log' => 'Login Log',
   'date' => 'Date',
   'customer_signature' => 'Customer signature',
   'customer' => 'customer',

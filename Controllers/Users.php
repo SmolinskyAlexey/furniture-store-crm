@@ -147,6 +147,26 @@ class Users extends _Base_ {
 		
 	}	
 	
+	/** Журнал входов: последние 500 записей, только просмотр. Доступ только у root (Router). */
+	public function loginLog(): void {
+		
+		\System\Template::$createBtn = false;
+		
+		$names  = array_column(self::MODEL_CLASS::getList(), 'display_name', 'id');
+		$events = ['login' => 'вход', 'failed' => 'отказ', 'logout' => 'выход'];
+		$e = fn($value) => htmlspecialchars((string)$value, ENT_QUOTES);
+		
+		$html = '<div class="users-login-log" style="padding:15px"><table class="table"><thead><tr><th>Когда</th><th>Событие</th><th>Учётка</th><th>Адрес</th><th>Браузер</th></tr></thead><tbody>';
+		foreach (\Models\UsersLoginLog::getList(0, 500) as $row) {
+			$user = $row['user_id'] ? '№ '.$row['user_id'].' '.($names[$row['user_id']] ?? '') : 'неизвестный логин';
+			$html .= '<tr'.($row['event'] === 'failed' ? ' style="color:#c82333"' : '').'><td>'.date('d.m.Y H:i:s', strtotime($row['created_at'])).'</td><td>'.$events[$row['event']].'</td><td>'.$e($user).'</td><td>'.$e($row['IP']).'</td><td>'.$e($row['device_info']).'</td></tr>';
+		}
+		
+		Core::$template_obj->content = $html . '</tbody></table></div>';
+		Core::$template_obj->showHtml();
+		
+	}
+	
     public function ajax(): void {
     	
 		//только для рут
