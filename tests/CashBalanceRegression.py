@@ -7,7 +7,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 php = sys.argv[1] if len(sys.argv) > 1 else 'php'
 capture = r'''namespace Models {
-class _Base_ {} class CashMovements { public static string $table_name = 'cash_movements'; }
+class _Base_ {} class CashMovements { public static string $table_name = 'cash_movements'; static function openingTransferSql() { return '0'; } }
 class PaymentMethods { public static string $default_sorting = 'order_by ASC'; }
 } namespace {
 class FakeDB { function getAllResults($query) { echo $query; return []; } }

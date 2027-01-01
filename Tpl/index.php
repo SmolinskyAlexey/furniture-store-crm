@@ -4,8 +4,6 @@
 ?>
 
 
-
-
 <?php
 $current_shift_orders_count = 0;
 
@@ -18,17 +16,16 @@ if ($current_shift_id) {
 ?>
 
 
-
-
 <!-- Главная страница -->
 <div id="homePage">
 	<?php if(isset(\System\Auth::$auth_user["isRootAdmin"]) && (int)\System\Auth::$auth_user["isRootAdmin"] != 1):?>
-		<!-- Статус смены: переносится в верхнюю панель рядом с заголовком -->
+		<!-- Статус смены: выводится в верхней панели рядом с заголовком -->
 		<?php
 		$shiftOpenedAt = !empty($info['created_at']) ? strtotime((string)$info['created_at']) : false;
 		$shiftHow = trim((string)($info['start_comment'] ?? '')) === 'automatic open' ? ' · автоматически' : '';
+		ob_start();
 		?>
-		<div class="shift-pill <?php echo $current_shift_id == 0 ? "shift-closed" : "shift-open";?>" id="shiftPill">
+		<div class="shift-pill <?php echo $current_shift_id == 0 ? "shift-closed" : "shift-open";?>">
 			<span class="shift-dot"></span>
 			<b><?php echo $current_shift_id == 0 ? \System\Lang::getText('shift_closed') : \System\Lang::getText('shift_opened');?></b>
 			<?php if ($current_shift_id && $shiftOpenedAt): ?>
@@ -37,7 +34,7 @@ if ($current_shift_id) {
 				<span class="shift-sub">откройте смену, чтобы принимать заказы</span>
 			<?php endif; ?>
 		</div>
-		<script>(function () { var pill = document.getElementById('shiftPill'), bar = document.querySelector('.top-bar .top-actions'); if (pill && bar) bar.prepend(pill); })();</script>
+		<?php self::$topActions = ob_get_clean(); ?>
 
 		<!-- Быстрые действия: смена и касса — плашки с двумя кнопками («Новый заказ» есть в меню слева) -->
 		<div class="quick-actions">
@@ -219,9 +216,6 @@ if ($current_shift_id) {
 	</div>
 
 </div>
-
-
-
 
 
 <br/>

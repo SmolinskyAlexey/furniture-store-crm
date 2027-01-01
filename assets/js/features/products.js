@@ -21,6 +21,25 @@ window.showProductSelectModal = async () => {
 }
 
 
+function productAttributesHtml(attributes) {
+    return (attributes || []).map(item => `<div class="attr_row"><div class="attr_name">${item.attribute_name}:&nbsp;</div><div class="attr_value">${item.attribute_value}</div></div>`).join('');
+}
+
+/** Склады в списках выбора; выбранный раньше склад остаётся */
+async function fillWarehouseSelects(selector, allTitle, selectedId = null) {
+    try {
+        const json = await CRMFrontend.api.post('warehouses', 'list');
+        if (json.ok != '1' || !json.list) return;
+        const options = `<option value="all">${allTitle}</option>` + json.list.map(item => `<option value="${item.id}">${item.name}</option>`).join('');
+        document.querySelectorAll(selector).forEach(select => {
+            const current = select.value || String(selectedId ?? '');
+            select.innerHTML = options;
+            select.value = [...select.options].some(option => option.value === current) ? current : 'all';
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
 
 async function updateProductListForSelectModal() {
 
@@ -43,62 +62,26 @@ async function updateProductListForSelectModal() {
     const wh_idVal = warehouseSelect?.value || "";
 
     try {
-        const response = await window.queries.searchProductsQuery(
-            categoryId,
-            search,
-            (currentProductsPage - 1) * cardsPerPage,
-            cardsPerPage,
-            { inStock: inStockVal, warehouse_id: wh_idVal}
-        );
+        const response = await CRMFrontend.api.list('catalog', (currentProductsPage - 1) * cardsPerPage, cardsPerPage, {
+            category_id: categoryId, search, in_stock: inStockVal, warehouse_id: wh_idVal
+        });
 
         totalProducts = response.total_num || 0; ///
 
-        var productCards = response.list.map(product => {
-
-            var selected = null;
-            var quantity = 0;
-
-            let imagesHtml = '';
-            if (product.images && product.images.length > 0) {
-                imagesHtml = product.images.map(image => {
-                    // Используем preview если есть, иначе full
-                    const imageUrl = image.preview || image.full || '';
-                    return imageUrl ? `<img class="img-product-order" src="${imageUrl}" />` : '';
-                }).join('');
-            }
-
-
-            const rawImages = product.images;
-
-            // Преобразование объект в массив, если это не массив
-            const imagesArray = Array.isArray(rawImages)
-                ? rawImages
-                : typeof rawImages === 'object' && rawImages !== null
-                    ? Object.values(rawImages)
-                    : [];
-
-            const imageUrls = imagesArray.map(el => (el.preview || el.full || '')).join(';');
-
-            let attributesHTML = '';
-
-            if(product.attributes){
-                for (var i = 0; i < product.attributes.length; i++) {
-                    attributesHTML += '<div class="attr_row"><div class="attr_name">'+product.attributes[i].attribute_name+':&nbsp;</div><div class="attr_value">'+product.attributes[i].attribute_value+'</div></div>\n';
-                }
-            }
+        const productCards = response.list.map(product => {
+            const images = Object.values(product.images || {}).map(image => image.preview || image.full || '').filter(Boolean);
 
             return `
-                <div class="product-card ${quantity > 0 ? 'selected' : ''}" data-id="${product.id}" id="product-row-${product.id}">
+                <div class="product-card" data-id="${product.id}" id="product-row-${product.id}">
 
                     <div class="product-image">
-                        ${imagesHtml}
+                        ${images.map(url => `<img class="img-product-order" src="${url}" />`).join('')}
                     </div>
 
                     <div class="product-info">
                         <div class="product-name">${product.name}</div>
-                        <div class="product-attributes">${attributesHTML}</div>
+                        <div class="product-attributes">${productAttributesHtml(product.attributes)}</div>
                     </div>
-
 
                     <div class="product-card-right-container">
                         <div class="product-card-right-container-block">
@@ -107,48 +90,19 @@ async function updateProductListForSelectModal() {
                                 <span class="product-source-price">${product.source_price.toLocaleString()}&nbsp;<small>₴</small></span>
                             </div>
                             <div class="product-actions">
-                        ${quantity > 0 ? `
-                            <div class="select-warehouse">
-                                Склад списания
-                                <select name='products[${product.id}][warehouse_id]' class="dropdown-filter new-row-whSelect">
-                                <option disabled>Загрузка...</option>
-                                </select>
+                                <button class="btn btn-primary add-product-btn"
+                                        data-product-id="${product.id}"
+                                        title="Добавить в заказ"
+                                        onclick="selectProductFromPopup(${product.id}, '${product.price}', '${product.name}', '${images.join(';')}')">
+                                    <span class="btn-icon">+</span>
+                                    <span class="btn-text">${LANGS.get('choose')}</span>
+                                </button>
                             </div>
-                            <div class="quantity-control active">
-                                <button type="button" class="quantity-btn" onclick="changeQuantity(${product.id}, -1)"
-                                        title="Уменьшить количество">−</button>
-
-
-                                <input type="hidden" name='products[${product.id}][product_id]' value="${product.id}" />
-                                <input type="hidden" name='products[${product.id}][price]' value="${product.price}" />
-
-                                <input type="number" class="quantity-input m-t-0" name='products[${product.id}][quantity]' value="${quantity}" min="0" max="${product.stock}"
-                                       onchange="setQuantity(${product.id}, this.value)"
-                                       onclick="this.select()">
-                                <button type="button" class="quantity-btn" onclick="changeQuantity(${product.id}, 1)"
-                                        title="Увеличить количество">+</button>
-                            </div>
-
-                        ` : `
-                            <button class="btn btn-primary add-product-btn"
-                                    data-product-id="${product.id}"
-                                    title="Добавить в заказ"
-                                    onclick="selectProductFromPopup(${product.id}, '${product.price}', '${product.name}', '${imageUrls}')">
-                                <span class="btn-icon">+</span>
-                                <span class="btn-text">${LANGS.get('choose')}</span>
-                            </button>
-                        `}
                         </div>
-                        </div>
-
                         <div class="product-details">В наличии: ${product.stock}&nbsp;шт</div>
-
                     </div>
-
                 </div>
             `;
-
-
         }).join('');
 
         document.getElementById('productGrid').innerHTML =
@@ -159,7 +113,6 @@ async function updateProductListForSelectModal() {
     } finally {
         // this.showLoading(false);
     }
-
 
 
 }
@@ -194,7 +147,6 @@ function attachProductSelectListeners() {
         currentProductsPage = 1;
         updateProductListForSelectModal();
     });
-
 
 
     // строка поиска и кнопка очистки
@@ -269,269 +221,101 @@ window.closeProductSelectModal = async () => {
 //
 
 function selectProductFromPopup(id, price, name, imagesStr, supplier_id = null, warehouse_id = null, source_price = null) {
-    const images = imagesStr ? imagesStr.split(';') : imagesStr;
-
     // Добавление товара в DOM основного попапа заказа
-    const container = document.querySelector('.products-table tbody'); // контейнер, в который нужно вставить товар
-
+    const container = document.querySelector('.products-table tbody');
     if (!container) return;
 
-
-    var quantity = 1;
-
-    // Добавление товара в массив
+    const image = (imagesStr || '').split(';')[0];
+    const quantity = 1;
     selectedProducts.push({
         id,
         name,
         price: parseFloat(price),
         source_price: parseFloat(source_price),
-        quantity: quantity // начальное количество,
+        quantity
     });
 
-    // before max="${product.stock}" now max="1"
+    CRMFrontend.api.list('catalog', 0, 1, { id }).then(({ list }) => {
+        const attributes = document.querySelector(`#product-row-${id} .product-attributes-in-card`);
+        if (attributes) attributes.innerHTML = productAttributesHtml(list?.[0]?.attributes);
+    }).catch(console.error);
 
-    let newRow;
-    let attributesHTML = '';
+    const isSupplierRequest = currentModalType === "supplier_requests";
+    const isWriteOff = currentModalType === "write_offs";
+    const isOrder = !isSupplierRequest && !isWriteOff;
+    
+    const stepButton = (delta, title, sign) => isWriteOff ? '' :
+        `<button type="button" class="quantity-btn" onclick="changeQuantity(${id}, ${delta})" title="${title}">${sign}</button>`;
+    const supplierCheckbox = (title, attributes) => `
+                <div class="form-group">
+                    <label class="checkbox_input has-value">
+                        <input class="qqq form-input green" type="checkbox" ${attributes}>
+                        <div class="checkbox__check_mark"></div>
+                        <div class="tit">${title}</div>
+                    </label>
+                </div>`;
 
-    let productInfo = null;
-
-    window.queries.getProduct(id).then(productResponse => {
-        productInfo = productResponse && productResponse.list ? productResponse.list[0] : null;
-        if(productInfo && productInfo.attributes){
-            for (var i = 0; i < productInfo.attributes.length; i++) {
-                attributesHTML += '<div class="attr_row"><div class="attr_name">'+productInfo.attributes[i].attribute_name+':&nbsp;</div><div class="attr_value">'+productInfo.attributes[i].attribute_value+'</div></div>\n';
-            }
-            if(document.querySelector("#product-row-"+id+" .product-attributes-in-card")){
-                document.querySelector("#product-row-"+id+" .product-attributes-in-card").innerHTML = attributesHTML;
-            }
-        }
-        if(source_price != null && source_price > 0){
-            if(document.querySelector("#product-row-"+id+" .product-source-price")){
-                document.querySelector("#product-row-"+id+" .product-source-price").value = source_price+"&nbsp;<small>₴</small>";
-            }
-        }
-        else if(productInfo && productInfo.source_price && productInfo.source_price > 0){
-            if(document.querySelector("#product-row-"+id+" .product-source-price")){
-                document.querySelector("#product-row-"+id+" .product-source-price").value = productInfo.source_price+"&nbsp;<small>₴</small>";
-            }
-        }
-    }).catch(error => {
-        console.error('Ошибка:', error);
-    });
-
-    if (currentModalType === "supplier_requests") {
-
-        newRow = `
+    container.insertAdjacentHTML('beforeend', `
         <tr id="product-row-${id}">
             <td>
-
-                <div class="product-card" style="margin-bottom: 10px;" data-id="${id}">
+                <div class="product-card" data-id="${id}">
 
                     <input type="hidden" name='products[${id}][product_id]' value="${id}" />
 
                     <div class="product-image">
-                        <img class="img-product-order" src="${images?.[0]}" />
+                        ${image ? `<img class="img-product-order" src="${image}" />` : ''}
                     </div>
 
                     <div class="product-info">
                         <div class="product-name">${name}</div>
-                        <div class="product-attributes-in-card">${attributesHTML}</div>
+                        <div class="product-attributes-in-card"></div>
                     </div>
 
                     <div class="product-card-right-container">
                         <div class="product-card-right-container-block">
-
-                            <div style="margin-right: 10px;">
-                                <label class="product-label" style="display: block;">Цена закупки:</label>
+                            ${isSupplierRequest ? `
+                            <div class="input-source-price">
+                                <label class="product-label">Цена закупки:</label>
                                 <input type="number" class="js-product-price form-input product-price" name='products[${id}][price]' value="${price}" placeholder="Введите цену"
                                 onchange="updatePaymentFields()"/>
-                            </div>
-
-
-                            <div class="product-actions">
-
-                                    <div class="quantity-control active">
-                                        <button type="button" class="quantity-btn" onclick="changeQuantity(${id}, -1)"
-                                                title="Уменьшить количество">−</button>
-
-                                        <input autocomplete="off" type="number" min="0" max="100" onchange="setQuantity(${id}, this.value)" value="${quantity}" class="form-input quantity-input m-t-0" placeholder="Дополнительная информация о клиенте" name="products[${id}][quantity]">
-
-                                        <button type="button" class="quantity-btn" onclick="changeQuantity(${id}, 1)"
-                                                title="Увеличить количество">+</button>
-                                    </div>
-
-                            </div>
-                        </div>
-
-                        <div class="product-details"></div>
-
-
-                    </div>
-
-                </div>
-
-            </td>
-        </tr>
-
-    `;
-
-    }else if (currentModalType === "write_offs") {//товар в списании
-        newRow = `
-        <tr id="product-row-${id}">
-            <td>
-
-                <div class="product-card" style="margin-bottom: 10px;" data-id="${id}">
-
-                    <input type="hidden" name='products[${id}][product_id]' value="${id}" />
-
-                    <div class="product-image">
-                        <img class="img-product-order" src="${images?.[0]}" />
-                    </div>
-
-                    <div class="product-info">
-                        <div class="product-name">${name}</div>
-                        <div class="product-attributes-in-card">${attributesHTML}</div>
-                    </div>
-
-                    <div class="product-card-right-container">
-                        <div class="product-card-right-container-block">
+                            </div>` : `
                             <div class="product-price">
                                 <div class="product-sale-price"> ${price} &nbsp;<small>₴</small></div>
                                 <div class="product-source-price"></div>
-                            </div>
+                            </div>`}
                             <div class="product-actions">
-                                    <div class="quantity-control active">
-
-                                        <input autocomplete="off" type="number" min="0" max="100" onchange="setQuantity(${id}, this.value)" value="${quantity}" class="form-input quantity-input m-t-0" placeholder="Кол-во" name="products[${id}][quantity]">
-                                    </div>
-
+                                ${isOrder ? `
+                                <div class="select-warehouse">
+                                    Склад реализации
+                                    <select name='products[${id}][warehouse_id]' class="dropdown-filter new-row-whSelect">
+                                    <option disabled>Загрузка...</option>
+                                    </select>
+                                </div>` : ''}
+                                <div class="quantity-control active">
+                                    ${stepButton(-1, 'Уменьшить количество', '−')}
+                                    <input autocomplete="off" type="number" min="0" max="100" onchange="setQuantity(${id}, this.value)" value="${quantity}" class="form-input quantity-input m-t-0" placeholder="Кол-во" name="products[${id}][quantity]">
+                                    ${stepButton(1, 'Увеличить количество', '+')}
+                                </div>
                             </div>
                         </div>
-
                         <div class="product-details"></div>
-
                     </div>
-
                 </div>
-
             </td>
-
-        </tr>
-
-    `;
-    } else {
-        let value_checkbox = supplier_id ? '1' : '0';
-
-        const formData = new FormData();
-        formData.append('action', 'list');
-        fetch('/ajax/warehouses/', {
-            method: 'POST',
-            body: formData,
-        }).then(response => response.json())
-        .then(json => {
-            if(json.ok == '1'){
-                let htmlWarehouses = '';
-                if(json.list){
-                    htmlWarehouses += '<option value="all">Выберите склад</option>';
-                    for (var i = 0; i < json.list.length; i++) {
-                        htmlWarehouses+= '<option value="'+json.list[i].id+'" '+(warehouse_id == json.list[i].id ? "selected" : "")+' >'+json.list[i].name+'</option>';
-                    }
-                    let needSelectFillWarehouse = document.querySelectorAll(".new-row-whSelect");
-                    for (var i = 0; i < needSelectFillWarehouse.length; i++) {
-                        if(needSelectFillWarehouse[i].value == "" || needSelectFillWarehouse[i].value == null){
-                            needSelectFillWarehouse[i].innerHTML = htmlWarehouses;
-                        }
-                    }
-                }
-            }
-        }).catch(console.error);
-        newRow = `
-        <tr id="product-row-${id}">
+            ${isOrder ? `
             <td>
-
-                <div class="product-card" style="margin-bottom: 10px;" data-id="${id}">
-
-                    <input type="hidden" name='products[${id}][product_id]' value="${id}" />
-
-                    <div class="product-image">
-                        <img class="img-product-order" src="${images?.[0]}" />
-                    </div>
-
-                    <div class="product-info">
-                        <div class="product-name">${name}</div>
-                        <div class="product-attributes-in-card">${attributesHTML}</div>
-                    </div>
-
-                    <div class="product-card-right-container">
-                        <div class="product-card-right-container-block">
-                            <div class="product-price">
-                                <div class="product-sale-price"> ${price} &nbsp;<small>₴</small></div>
-                                <div class="product-source-price"></div>
-                            </div>
-                            <div class="product-actions">
-                                    <div class="select-warehouse">
-                                        Склад реализации
-                                        <select name='products[${id}][warehouse_id]' class="dropdown-filter new-row-whSelect">
-                                        <option disabled>Загрузка...</option>
-                                        </select>
-                                    </div>
-                                    <div class="quantity-control active">
-                                        <button type="button" class="quantity-btn" onclick="changeQuantity(${id}, -1)"
-                                                title="Уменьшить количество">−</button>
-
-                                        <input autocomplete="off" type="number" min="0" max="100" onchange="setQuantity(${id}, this.value)" value="${quantity}" class="form-input quantity-input m-t-0" placeholder="Кол-во" name="products[${id}][quantity]">
-
-                                        <button type="button" class="quantity-btn" onclick="changeQuantity(${id}, 1)"
-                                                title="Увеличить количество">+</button>
-                                    </div>
-
-                            </div>
-                        </div>
-
-                        <div class="product-details"></div>
-
-                    </div>
-
-                </div>
-
-            </td>
-
-
-            <td>
-
                 <input type="hidden" name='orders_from_supplier[${id}][product_id]' value="${id}" />
                 <input type="hidden" name='orders_from_supplier[${id}][supplier_id]' value="${supplier_id}"/>
-                <div class="form-group">
-                    <label class="checkbox_input has-value" style="">
-                        <input class="qqq form-input green" type="checkbox" value="1" name="products[${id}][through_warehouse]">
-                        <div class="checkbox__check_mark"></div>
-                        <div class="tit " style="flex:1">Провести через гараж</div>
-                    </label>
-                </div>
-                <div class="form-group">
-                    <label class="checkbox_input has-value" style="">
-                        <input class="qqq form-input green" type="checkbox" value="${value_checkbox}" ${value_checkbox == '1' ? 'checked="checked"' : ''} name="orders_from_supplier[${id}][is_orders_from_supplier]">
-                        <div class="checkbox__check_mark"></div>
-                        <div class="tit " style="flex:1">Заказать у поставщика</div>
-                    </label>
-                </div>
-
+                ${supplierCheckbox('Провести через гараж', `value="1" name="products[${id}][through_warehouse]"`)}
+                ${supplierCheckbox('Заказать у поставщика', `value="${supplier_id ? '1' : '0'}" ${supplier_id ? 'checked="checked"' : ''} name="orders_from_supplier[${id}][is_orders_from_supplier]"`)}
                 <div class="form-group">
                     <textarea placeholder="Введите комментарий" name="orders_from_supplier[${id}][note]" class="form-input"></textarea>
                 </div>
-            </td>
-
+            </td>` : ''}
         </tr>
+    `);
+    if (isOrder) fillWarehouseSelects('.products-table .new-row-whSelect', 'Выберите склад', warehouse_id);
 
-    `;
-
-    }
-
-    const row = newRow;
-
-
-
-    container.insertAdjacentHTML('beforeend', row);
 
     if (document.querySelector('.select-product-modal')) {
         window.closeProductSelectModal();
@@ -709,12 +493,6 @@ function setFooterTotal(total, debt, paid = null, discount = 0) {
 
 
 ////
-
-
-function selectProduct(product) {
-    addProductToOrder(product);
-    modalManager.switchTo('modal-order');
-}
 
 
 function attachListenersForOrderModal() {

@@ -85,7 +85,6 @@ function openShift() {
 }
 
 
-
 function closeShift() {
 
     const finalCash = parseFloat(document.getElementById('shiftFinalCash') !== null ? document.getElementById('shiftFinalCash').value : 0 || 0);
@@ -120,8 +119,6 @@ function closeShift() {
     closeShiftModal();
 
 }
-
-
 
 
 window.showShift = (type = "show") => {
@@ -161,32 +158,9 @@ function openShiftHistoryModal() {
     document.querySelector('#modalContainer').innerHTML = html;
     document.querySelector('#modalContainer').style.display = 'block';
 
-    loadTodayCashMovements();//загружаем движения за сегодня
+    loadCashMovements();
 
-    const formData = new FormData();
-    formData.append('action', 'list');
-    fetch('/ajax/warehouses/', {
-        method: 'POST',
-        body: formData,
-    }).then(response => response.json())
-    .then(json => {
-        if(json.ok == '1'){
-            let htmlWarehouses = '';
-            if(json.list){
-                htmlWarehouses += '<option value="all">Все склады</option>';
-                for (var i = 0; i < json.list.length; i++) {
-                    htmlWarehouses+= '<option value="'+json.list[i].id+'">'+json.list[i].name+'</option>';
-                }
-                let needSelectFillWarehouse = document.querySelectorAll(".shift-history-modal .new-row-whSelect");
-                for (var i = 0; i < needSelectFillWarehouse.length; i++) {
-                    const select = needSelectFillWarehouse[i];
-                    const previousValue = select.value;
-                    select.innerHTML = htmlWarehouses;
-                    select.value = [...select.options].some(option => option.value === previousValue) ? previousValue : 'all';
-                }
-            }
-        }
-    }).catch(console.error);
+    fillWarehouseSelects('.shift-history-modal .new-row-whSelect', 'Все склады');
 
     // Устанавливаем удобные даты по умолчанию (последние 7 дней)
     // Сегодня по местному времени (toISOString дал бы вчерашнюю дату ночью по UTC)
@@ -202,104 +176,43 @@ function closeShiftHistoryModal() {
     document.querySelector('#modalContainer').style.display = 'none';
 }
 
-// Сброс формы (кнопка "Новый запрос")
-function resetHistoryForm() {
-    document.getElementById('historyForm').style.display = 'block';
-    document.getElementById('historyResult').style.display = 'none';
-    document.getElementById('historyResult').innerHTML = '';
-}
-
-// === 1. Показать конкретную смену ===
-function loadSingleShiftFromHistory() {
-    const id = document.getElementById('shiftIdInput').value.trim();
-    if (!id) {
-        showNotification('Введите ID смены', 'warning');
-        return;
-    }
-    closeShiftHistoryModal();
-    window.showUniversalModal('shifts', id);
-}
-
-// === 2. Движение средств за период ===
-async function loadTodayCashMovements() {
-
-    const body = document.getElementById('shiftHistoryBody');
-    const resultDiv = document.getElementById('historyResult');
-    const formDiv   = document.getElementById('historyForm');
-
-    // Лоадер
-    // formDiv.style.display = 'none';
-    resultDiv.style.display = 'block';
-    resultDiv.innerHTML = `
-        <div style="text-align:center; padding:60px 20px;">
+// Движение средств: без дат — за сегодня
+async function loadCashMovements(fields = {}) {
+    const result = document.getElementById('historyResult');
+    result.style.display = 'block';
+    result.innerHTML = `
+        <div class="history-loader">
             <div class="loader"></div>
-            <p style="margin-top:20px;">Загрузка движения средств...</p>
+            <p>Загрузка движения средств...</p>
         </div>
     `;
 
-    const formData = new FormData();
-    formData.append('action', 'load_today_cash_movements');   // ← этот action нужно добавить на бэке
+    const body = new FormData();
+    body.append('action', 'load_today_cash_movements');
+    Object.entries(fields).forEach(([key, value]) => body.append(key, value));
 
     try {
-        const response = await fetch('/ajax/shifts/', {
-            method: 'POST',
-            body: formData
-        });
-
-        const html = await response.text();
-
-        resultDiv.innerHTML = html;   // сервер должен вернуть готовый HTML (таблица + итоги)
-    } catch (e) {
-        resultDiv.innerHTML = `<p class="text-error">Ошибка загрузки отчёта</p>`;
+        const response = await fetch('/ajax/shifts/', { method: 'POST', body });
+        result.innerHTML = await response.text();
+    } catch (error) {
+        result.innerHTML = `<p class="text-error">Ошибка загрузки отчёта</p>`;
     }
 }
 
-async function loadPeriodReport() {
-    const dateFrom = document.getElementById('dateFrom').value;
-    const dateTo   = document.getElementById('dateTo').value;
-
-    if (!dateFrom || !dateTo) {
+function loadPeriodReport() {
+    const fields = {
+        date_from: document.getElementById('dateFrom').value,
+        date_to: document.getElementById('dateTo').value
+    };
+    if (!fields.date_from || !fields.date_to) {
         showNotification('Укажите обе даты', 'error');
         return;
     }
-
-    const body = document.getElementById('shiftHistoryBody');
-    const resultDiv = document.getElementById('historyResult');
-    const formDiv   = document.getElementById('historyForm');
-
-    // Лоадер
-    // formDiv.style.display = 'none';
-    resultDiv.style.display = 'block';
-    resultDiv.innerHTML = `
-        <div style="text-align:center; padding:60px 20px;">
-            <div class="loader"></div>
-            <p style="margin-top:20px;">Загрузка движения средств...</p>
-        </div>
-    `;
-
-    const formData = new FormData();
-    formData.append('action', 'load_today_cash_movements');   //'load_period_report'
-    formData.append('date_from', dateFrom);
-    formData.append('date_to', dateTo);
-    // Склад из окна: раньше не отправлялся, и отчёт всегда был по всем складам
-    const whSelect = document.querySelector('.shift-history-modal select[name="warehouse_id"]');
-    if (whSelect && whSelect.value && whSelect.value !== 'all') {
-        formData.append('warehouse_id', whSelect.value);
-    }
-
-    try {
-        const response = await fetch('/ajax/shifts/', {
-            method: 'POST',
-            body: formData
-        });
-
-        const html = await response.text();
-
-        resultDiv.innerHTML = html;   // сервер должен вернуть готовый HTML (таблица + итоги)
-    } catch (e) {
-        resultDiv.innerHTML = `<p class="text-error">Ошибка загрузки отчёта</p>`;
-    }
+    const warehouse = document.querySelector('.shift-history-modal select[name="warehouse_id"]')?.value;
+    if (warehouse && warehouse !== 'all') fields.warehouse_id = warehouse;
+    loadCashMovements(fields);
 }
+
 function getShiftHistoryModal() {
     return `
         <div class="modal">
@@ -316,14 +229,6 @@ function getShiftHistoryModal() {
                 <div class="modal-body" id="shiftHistoryBody">
                     <!-- Начальное состояние — форма ввода -->
                     <div id="historyForm">
-                        <div class="" style="">
-
-                            <!-- === 1. По периоду === -->
-                            <!--
-                            <div class="row" style="">
-                                <h4 style="margin-bottom:15px;">Движение средств за период</h4>
-                            </div>
-                            -->
                             <div class="four-columns">
                                 <div class="form-group">
                                     <label class="form-label">Дата с</label>
@@ -345,13 +250,10 @@ function getShiftHistoryModal() {
                                     </button>
                                 </div>
                             </div>
-
-
-                        </div>
                     </div>
                     <br>
                     <!-- Сюда будет подгружаться результат (таблица / детализация) -->
-                    <div id="historyResult" style="display:none;"></div>
+                    <div id="historyResult"></div>
                 </div>
             </div>
         </div>

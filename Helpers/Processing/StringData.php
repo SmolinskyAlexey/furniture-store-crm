@@ -5,11 +5,6 @@ class StringData
 {
 
 
-	
-	
-	
-	
-	
     /** functions.php - safeString **/
     public static function safeString($data, $limit = 0, $noTags = TRUE) {
     
@@ -68,25 +63,7 @@ class StringData
 
 		return $result;
 	}
-	
-	
-	
-	
 
-
-	
-	
-	
-    /** functions.php - cancelSafeString **/
-    public static function cancelSafeString(string $string)
-    {
-        $search = ['&quot;', '&#039;'];
-        $replace = ['"', "'"];
-
-        $string = str_replace($search, $replace, trim(''.$string));
-
-        return trim($string);
-    }
 
     /** functions.php - translit **/
     public static function translit(string $str)
@@ -116,11 +93,4 @@ class StringData
     }
 
 
-
-
-
-	
-	
-	
-	
 }

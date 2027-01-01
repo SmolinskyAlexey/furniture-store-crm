@@ -41,9 +41,12 @@ try {
     $root = dirname(__DIR__);
     foreach (['Controllers/Categories.php', 'Controllers/Catalog.php'] as $controller) {
         $source = file_get_contents($root . '/' . $controller);
-        check(strpos((string)$source, 'ImageUpload::store') !== false, $controller . ' must use byte-level image validation');
+        check(preg_match('/ImageUpload::(receive|replace)\(/', (string)$source) === 1, $controller . ' must use byte-level image validation');
         check(strpos((string)$source, 'move_uploaded_file') === false, $controller . ' must not preserve client-controlled extensions');
     }
+
+    $helper = file_get_contents($root . '/Helpers/ImageUpload.php');
+    check(strpos((string)$helper, 'self::store($_FILES') !== false && strpos((string)$helper, 'self::inspect($temporaryPath') !== false, 'Shared image upload must inspect the bytes before storing');
 
     $supplier = file_get_contents($root . '/Controllers/SupplierRequests.php');
     check(strpos((string)$supplier, 'AttachmentUpload::store') !== false, 'Supplier attachments must use allowlisted generated extensions');

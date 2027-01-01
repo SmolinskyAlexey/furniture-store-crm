@@ -60,7 +60,6 @@ try:
     ticket=urllib.parse.parse_qs(urllib.parse.urlsplit(login_path).query)['mcp_oauth'][0]
     code,html,_=request(b,login_path,opener=fresh,raw=True)
     check(code==200 and ('name="mcp_oauth" value="'+ticket+'"').encode() in html,'Actual login form carries session-bound OAuth ticket')
-    (OUT/'login-rendered.js').write_bytes(re.search(rb'<script>(.*?)</script>',html,re.S)[1])
     credentials={'action':'login','login':'fixture-owner','pass':'wrong-password','mcp_oauth':ticket}
     code,body,_=request(b,'/ajax/auth/',form(credentials),{'Content-Type':'application/x-www-form-urlencoded'},opener=fresh)
     check(body['status']=='error','Wrong password cannot resume OAuth')

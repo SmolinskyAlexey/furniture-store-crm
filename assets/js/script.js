@@ -1,7 +1,7 @@
 
 // Глобальные переменные
 
-let ordersWizard, catalogWizard, shiftsWizard, refundsWizard, clientsWizard, supplierRequestsWizard, writeOffsWizard, stockTransfersWizard, overheadExpenses, categoriesWizard, servicesWizard, clientSourcesWizard, usersLoginLogWizard, contractorsWizard, reportsWizard;
+let ordersWizard, catalogWizard, shiftsWizard, refundsWizard, clientsWizard, supplierRequestsWizard, writeOffsWizard, stockTransfersWizard, overheadExpenses, categoriesWizard, servicesWizard, clientSourcesWizard, usersLoginLogWizard, directoryWizard, contractorsWizard, reportsWizard;
 
 // Инициализация приложения
 
@@ -21,14 +21,16 @@ window.addEventListener('DOMContentLoaded', () => {
     servicesWizard        = new ServicesWizard();
     clientSourcesWizard   = new ClientSourcesWizard();
     usersLoginLogWizard   = new UsersLoginLogWizard();
+    directoryWizard       = new DirectoryWizard();
     contractorsWizard     = new ContractorsWizard(); 
     reportsWizard         = new ReportsWizard(); 
 
     // Инициализация навигации
     initializeNavigation();
+    initializeCopyButtons();
+    if (document.body.classList.contains('sidebar-collapsed')) window.toggleSidebarCollapsed(true);
 
 });
-
 
 
 // Навигация по страницам
@@ -50,33 +52,37 @@ function initializeNavigation() {
 }
 
 
+// Свёрнутое меню (компьютер): значки с подсказками; выбор помнится в этом браузере.
+// Сам класс ставит sidebar.php до отрисовки, чтобы меню не мигало
 
-// Вспомогательная функция для обновления активного пункта меню
-
-function updateActiveMenuItem(functionName) {
-    document.querySelectorAll('.menu-item').forEach(item => {
-        item.classList.remove('active');
-        if (item.getAttribute('onclick')?.includes(functionName)) {
-            item.classList.add('active');
-        }
+window.toggleSidebarCollapsed = (force) => {
+    const body = document.body;
+    const on = typeof force === 'boolean' ? force : !body.classList.contains('sidebar-collapsed');
+    body.classList.toggle('sidebar-collapsed', on);
+    document.querySelectorAll('.sidebar .menu-item, .sidebar .admin-block-menu-item').forEach(item => {
+        const text = item.querySelector('.menu-text');
+        if (on && text) item.title = text.textContent.trim();
+        else item.removeAttribute('title');
     });
+    const label = document.querySelector('.sidebar-collapse-btn .menu-text');
+    if (label) label.textContent = on ? 'Развернуть меню' : 'Свернуть меню';
+    if (typeof force === 'boolean') return;
+    try { localStorage.setItem('sidebarCollapsed', on ? '1' : '0'); } catch (error) { /* хранилище браузера закрыто */ }
+};
+
+
+// Кнопки «Копировать» (страница ИИ-помощника)
+
+function initializeCopyButtons() {
+    document.querySelectorAll('.ai-copy').forEach(button => button.addEventListener('click', async () => {
+        const text = button.getAttribute('data-copy');
+        const label = button.querySelector('span');
+        try {
+            await navigator.clipboard.writeText(text);
+            label.textContent = 'Скопировано';
+            setTimeout(() => { label.textContent = 'Копировать'; }, 2000);
+        } catch (error) {
+            window.prompt('Скопируйте адрес:', text);
+        }
+    }));
 }
-
-
-
-// Навигационные функции
-
-window.showHome = () => {
-    document.getElementById('pageTitle').textContent = 'Главная страница';
-    updateActiveMenuItem('showHome');
-};
-
-window.showOrders = () => {
-    document.getElementById('pageTitle').textContent = 'Мои заказы';
-    updateActiveMenuItem('showOrders');
-};
-
-window.showCatalog = () => {
-    document.getElementById('pageTitle').textContent = 'Catalog';
-    updateActiveMenuItem('showCatalog');
-};

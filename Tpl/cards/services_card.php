@@ -23,7 +23,6 @@ $modal_id = $is_new ? 'modalAddTop' : 'modalEditTop';
             </div>
 
             <div class="modal-body">
-                <div id="alert_danger_add" class="alert alert-danger" style="display: none;"></div>
 
                 <div class="modal-row row">
                     <div class="column">

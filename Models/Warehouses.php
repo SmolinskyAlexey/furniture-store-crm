@@ -13,9 +13,8 @@ class Warehouses extends _Base_
     protected static $default_sort_col = 'name';
     protected static $default_sort_dir = 'ASC';
     public static string $default_sorting = 'name ASC';
-	
-	
-	
+
+
 	//------------------------------
 	public const INT_KEYS = [
         'group_id',
@@ -28,10 +27,7 @@ class Warehouses extends _Base_
         'updt_1c'
     ];
  
-    public const SEARCH_KEYS = [
-        'name',
-        'addressFull'
-    ];
+    public const SEARCH_KEYS = ['id', 'name', 'phone', 'addressFull'];
 
 
     public static function getWarehouseById(int $id)
@@ -52,39 +48,5 @@ class Warehouses extends _Base_
         return "Неизвестный";
     }
 
-
-
-
-
-            
-			
-			
-			
-
-
-
-		
-		
-
-	
-	
-
-		
-		
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
 
 }

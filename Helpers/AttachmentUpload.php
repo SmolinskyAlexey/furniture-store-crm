@@ -47,7 +47,7 @@ final class AttachmentUpload
         }
 
         self::validateContent($temporaryPath, $safeExtension);
-        self::ensureDirectory($directory);
+        ImageUpload::ensureDirectory($directory);
 
         try {
             $name = $prefix . bin2hex(random_bytes(16)) . '.' . $safeExtension;
@@ -86,14 +86,4 @@ final class AttachmentUpload
         }
     }
 
-    private static function ensureDirectory(string $directory): void
-    {
-        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
-            throw new \RuntimeException('Не удалось создать папку для вложений.');
-        }
-
-        if (!is_writable($directory)) {
-            throw new \RuntimeException('Папка для вложений недоступна для записи.');
-        }
-    }
 }

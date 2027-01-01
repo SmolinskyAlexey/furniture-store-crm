@@ -23,12 +23,6 @@ if(!empty($data['deleted_at'])){
 ?>
 
 
-
-
-<style>
-#modalContainer .payment-date-invalid { border:2px solid #b91c1c !important; background:#fef2f2; }
-#modalContainer .payment-date-error { color:#b91c1c; font-weight:700; margin-top:4px; }
-</style>
 <div class="modal fade" id="<?php echo $modal_id; ?>" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <form id="add_item" class="modal-content">
@@ -50,8 +44,6 @@ if(!empty($data['deleted_at'])){
                 </button>
 
             </div>
-
-
 
 
             <div class="modal-body">
@@ -139,7 +131,7 @@ if(!empty($data['deleted_at'])){
                             <div class="info-grid">
                                 <div class="two-columns">
                                     
-                                    <div class="" style="">
+                                    <div>
                                         <div class="info-card-label"><?php echo \System\Lang::getText('created_date'); ?></div>
                                         <!--<div class="info-card-value"><?php echo date("d.m.Y", strtotime($data["created_at"])); ?></div>-->
                                         <?php
@@ -209,7 +201,7 @@ if(!empty($data['deleted_at'])){
                                 </div>
                             </div>
 
-                            <div class="form-group" style="margin-top: 16px;">
+                            <div class="form-group order-comment">
                                 <div class="form-label">Общий комментарий к заказу</div>
 
                                 <?php
@@ -383,7 +375,7 @@ if(!empty($data['deleted_at'])){
                                         <tr id="product-row-<?php echo $product_id; ?>">
                                             <td>
 
-                                                <div class="product-card" style="margin-bottom: 10px;" data-id="<?php echo $product_id ?>">
+                                                <div class="product-card" data-id="<?php echo $product_id ?>">
 
                                                     <input type="hidden" name="products[<?php echo $order_item_id; ?>][order_item_id]" value="<?php echo $order_item_id; ?>" />
                                                     <input type="hidden" name="products[<?php echo $order_item_id; ?>][product_id]" value="<?php echo $product_id; ?>" />
@@ -491,7 +483,7 @@ if(!empty($data['deleted_at'])){
                                                 }
                                                 ?>
                                                 <?php if (in_array($product_id, $supplierRequestsItems)): ?>
-                                                    <a class="" href="#" style="color: #059669; cursor: pointer; text-decoration: underline;" onclick="window.showUniversalModal('supplier_requests',<?php echo $data['supplier_req_id']; ?>); return false;">Заказ у поставщика</a><br>
+                                                    <a class="received-link" href="#" onclick="window.showUniversalModal('supplier_requests',<?php echo $data['supplier_req_id']; ?>); return false;">Заказ у поставщика</a><br>
                                                     Принят на складе: <?php echo !empty($supplierReqInfo["received"]) ? date("d.m.Y",strtotime($supplierReqInfo["received_date"])) : "-"; ?><br>
                                                     Передан заказчику: <?php echo !empty($supplierReqInfo["delivered"]) ? date("d.m.Y",strtotime($supplierReqInfo["delivered_date"])) : "-"; ?>
                                                 <?php else: ?>
@@ -543,13 +535,8 @@ if(!empty($data['deleted_at'])){
                                     <?php endforeach; ?>
 
 
-
-
                                 </tbody>
                             </table>
-
-
-
 
 
                             <?php if ($isEditable) { ?>
@@ -656,8 +643,6 @@ if(!empty($data['deleted_at'])){
                                             </div>
 
 
-
-
                                             <div class="form-group width-100">
                                                 <div class="form-label p-t-15"></div>
                                                 <button type="submit" class="btn btn-primary add-product-btn m-t-0" onclick="event.preventDefault(); window.createCatalogProductFast(event)"><i class="fas fa-check"></i> Создать и добавить</button>
@@ -678,7 +663,7 @@ if(!empty($data['deleted_at'])){
                                 <div>
                                 </div>
                                 <!-- Сумма заказа -->
-                                <div class="order-summ-block" style="display: block;">
+                                <div class="order-summ-block">
                                     <span>Сумма заказа:</span>
                                     <label class="product-price" name="total_amount_income"> <?php echo number_format((float)($data['total_amount_income'] ?? 0), 0, '.', ' '); ?>&nbsp;₴</label>
                                 </div>
@@ -687,7 +672,7 @@ if(!empty($data['deleted_at'])){
 
                         </div>
                         <?php foreach (\Helpers\OrderPayments::errors($data) as $paymentError): ?>
-                            <div role="alert" class="payment-date-error payment-date-summary"><?= htmlspecialchars($paymentError, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?></div>
+                            <div role="alert" class="payment-warning"><?= htmlspecialchars($paymentError, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?></div>
                         <?php endforeach; ?>
                         <!-- Оплата -->
                         <div class="section mt-24">
@@ -715,7 +700,7 @@ if(!empty($data['deleted_at'])){
                                 <div class="payment-summary">
                                     <div class="three-columns">
                                         <div class="column">
-                                            <div class="payment-item" style="display:none;">
+                                            <div class="payment-item hidden">
                                                 <span class="flex-shrink" >Сумма заказа:</span>
                                                 <?php
                                                 echo \Helpers\Html\Forms::getEditField([
@@ -983,22 +968,15 @@ if(!empty($data['deleted_at'])){
                                     </div>
                                 </div>
 
-                                
 
                             </div>
 
                         </div>
                     </div>
-                   
-
-
 
 
                 </div>
             </div>
-
-
-
 
 
             <div class="modal-footer row aic jcsb">
@@ -1014,7 +992,7 @@ if(!empty($data['deleted_at'])){
                 <div class="footer-total">Итого <b data-footer-total><?php echo number_format((float)($data['total_amount_income'] ?? 0), 0, '.', ' '); ?>&nbsp;₴</b><span class="footer-total__debt"<?php echo $footerDebt > 0 ? '' : ' hidden'; ?>>долг <b data-footer-debt><?php echo number_format($footerDebt, 0, '.', ' '); ?>&nbsp;₴</b></span></div>
 
                 <?php if (!$is_new): ?>
-                    <div style="display: flex; gap: 12px;">
+                    <div>
                     <?php endif; ?>
 
                     <?php
@@ -1054,7 +1032,6 @@ if(!empty($data['deleted_at'])){
                 ?>
 
             </div>
-
 
 
         </form>

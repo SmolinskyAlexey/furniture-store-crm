@@ -117,7 +117,7 @@
 			
 			
 			
-			<h4>ТОП-5 Товароы</h4>
+			<h4>ТОП-5 Товаров</h4>
 			<table class="stats-table">
 				<thead>
 					<tr>

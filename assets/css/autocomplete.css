@@ -83,12 +83,6 @@
     padding: 0px 20px;
 }
 
-#historyForm select{
-    height: unset;
-    max-height: 70px;
-    padding: 18px 15px;
-}
-
 
 .text-success { color: #28a745 !important; }
 .text-danger { color: #dc3545 !important; }

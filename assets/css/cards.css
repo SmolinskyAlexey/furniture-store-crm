@@ -387,5 +387,5 @@
     width: 120px;
 }
 #modalProductSelect .modal-content{
-    width: 800px;
+    width: min(800px, 100vw);
 }

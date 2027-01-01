@@ -54,58 +54,25 @@ class Orders extends _Base_
 	}
 
 	public static $tableSettingsKey = 'orders';
+	protected const PAGE_ID = 'ordersPage';
+	protected const TABLE_CLASS = 'orders-table';
+
+	protected const COLUMNS = [
+		'order_time'     => 'order_time',
+		'client'         => 'client',
+		'products'       => 'products',
+		'prepay'         => 'payments',
+		'status_and_sum' => 'status_and_sum',
+		'manager'        => 'warehouse_manager',
+		'services'       => 'services',
+		'comment'        => 'comment',
+	];
 	public static $tableTitle       = 'Orders';
 
 	public function __construct()
 	{
 		\System\Template::$createBtn = true;
 	}
-	public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-	{
-	    $table_head = array();
-
-	    $table_head['order_time'] = array(
-	        'name' => 'order_time',
-	        'column_td' => 'order_time',
-	    );
-
-	    $table_head['client'] = array(
-	        'name' => ('client'),
-	        'column_td' => 'client',
-	    );
-
-	    $table_head['products'] = array(
-	        'name' => ('products'),
-	        'column_td' => 'products',
-	    );
-
-	    $table_head['prepay'] = array(
-	        'name' => ('payments'),
-	        'column_td' => 'prepay',
-	    );
-
-	    $table_head['status_and_sum'] = array(
-	        'name' => ('status_and_sum'),
-	        'column_td' => 'status_and_sum',
-	    );
-
-	    $table_head['manager'] = array(
-	        'name' => ('warehouse_manager'),
-	        'column_td' => 'manager',
-	    );
-
-	    $table_head['services'] = array(
-	        'name' => ('services'),
-	        'column_td' => 'services',
-	    );
-
-	    $table_head['comment'] = array(
-	        'name' => ('comment'),
-	        'column_td' => 'comment',
-	    );
-
-	    return self::getTableHeadHtml($table_head, $only_values, $show_all);
-	} 
 
 	public static function getFilters()
 	{
@@ -126,15 +93,6 @@ class Orders extends _Base_
 		return self::getFiltersHtml($filters);
 	}
 
-	public function list(): void
-	{
-		$data = self::getDataForTemplate_List();
-		$data['page-id'] = 'ordersPage';
-		$data['table-id'] = 'orders-table'; 
-		\System\Core::$template_obj->loadTemplate('_default_', $data);
-		\System\Core::$template_obj->showHtml();
-	}
-
 
 	public function ajax(): void
 	{
@@ -142,8 +100,6 @@ class Orders extends _Base_
 		if (!isset($_POST['action'])) {
 			\System\Core::exit('error _POST action');
 		}
-
-
 
 
 		// Validate all five dates before any client/order/cash write.
@@ -284,7 +240,7 @@ class Orders extends _Base_
 				$value["payments"] = implode("<br>", $payments);
 				$value["payment_errors"] = array_values($paymentDateErrors);
                 foreach ($paymentDateErrors as $message) {
-                    $value["payments"] .= '<div role="alert" style="color:#b91c1c;background:#fef2f2;font-weight:700;padding:4px">'
+                    $value["payments"] .= '<div role="alert" class="payment-warning">'
                         . htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . '</div>';
                 }
 
@@ -297,7 +253,6 @@ class Orders extends _Base_
 				'total_num' => \Models\Orders::getNumRecords($_POST),
 			]);
 		}
-
 
 
 		//=========================================================
@@ -349,8 +304,6 @@ class Orders extends _Base_
 			}
 			\System\Response::showJSONError('Не передан id заказа');
 		}
-
-
 
 
 		//=========================================================
@@ -448,7 +401,6 @@ class Orders extends _Base_
 			}
 
 
-
 			// totalServicesPrice
 			$serv_assembly	  = (float)$_POST['serv_assembly'] ?? 0;
 			$serv_packaging	  = (float)$_POST['serv_packaging'] ?? 0;
@@ -540,7 +492,6 @@ class Orders extends _Base_
 			if (empty($id)) {
 				\System\Response::showJSONError(' Orders insert error! ');
 			}
-
 
 
 			//  товары из заказа
@@ -694,7 +645,6 @@ class Orders extends _Base_
 			\System\Response::okJSON(['id' => $id]);
 
 
-
 		} else if ($_POST['action'] == 'edit') {
 
 			$id = (int)($_POST['item_id'] ?? 0);
@@ -740,9 +690,8 @@ class Orders extends _Base_
 							$source_price = (float)\Models\Products::getColumnValue('source_price', ['id' => $value['product_id']]);
 						}
 					}
-					
-					
-					
+
+
 					$productsList[$key]["price"] = $price;
 					$productsList[$key]["source_price"] = $source_price;
 
@@ -750,7 +699,6 @@ class Orders extends _Base_
 					$totalProductsPrice += $price * (int)$value["quantity"];
 				}
 			}
-
 
 
 			//--------------
@@ -846,7 +794,6 @@ class Orders extends _Base_
 				'manager_id'		=> $manager_id,
 
 				'comment'             => (($_POST['comment'] ?? '') . ' ' . ($_POST['client_email'] ?? '')),
-
 
 
 			];
@@ -1173,12 +1120,6 @@ class Orders extends _Base_
 	}
 
 
-
-
-
-
-
-
 	public static function generateInvoicePDF(int $order_id): void
 	{
 
@@ -1210,7 +1151,6 @@ class Orders extends _Base_
 		$data['legal_entity_okpo'] = $data['okpo'] ?? '____';
 
 		$data['created_at_1'] = \Helpers\Processing\Dates::formatDateFromDb($data_origin['created_at'], 'd.m.Y');
-
 
 
 		// Заполнение маркеров в шаблоне
@@ -1311,7 +1251,6 @@ class Orders extends _Base_
 		$html = \Helpers\Models::replacementTemplate($html, $data, []);
 
 
-
 		// output PDF document
 		//------------------
 		$file_name = 'ord_' . $data['order_number'] . '__' . \Helpers\Processing\Dates::formatDateFromDb($data_origin['created_at'], 'd-m-Y') . '.pdf';
@@ -1324,18 +1263,10 @@ class Orders extends _Base_
 		]);
 
 
-
 		// если что-то пошло не так..
 		//------------------------------
 		\System\Core::exit('error..');
 	}
-
-
-
-
-
-
-
 
 
 	public static function getOrderInfo(int $order_id): array

@@ -10,18 +10,17 @@ class UsersLoginLog extends _Base_ {
 	public static $tableSettingsKey = 'users_login_log';
 
 	protected const MODEL_CLASS = \Models\UsersLoginLog::class;
+	protected const PAGE_ID = 'users-login-log-page';
 
-	public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-	{
-		$table_head = array();
-		$table_head['id']          = array('name' => 'id',           'column_td' => 'id');
-		$table_head['created_at']  = array('name' => 'date',         'column_td' => 'created_at');
-		$table_head['event']       = array('name' => 'event',        'column_td' => 'event');
-		$table_head['user_id']     = array('name' => 'display_name', 'column_td' => 'user_id');
-		$table_head['IP']          = array('name' => 'ip_address',   'column_td' => 'IP');
-		$table_head['device_info'] = array('name' => 'browser',      'column_td' => 'device_info');
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-	}
+	protected const COLUMNS = [
+		'id'          => 'id',
+		'created_at'  => 'date',
+		'event'       => 'event',
+		'user_id'     => 'display_name',
+		'IP'          => 'ip_address',
+		'device_info' => 'browser',
+	];
+
 
 	/** @return array<int,string> account id => name; 0 is a login that does not exist */
 	private static function userNames(): array
@@ -45,13 +44,6 @@ class UsersLoginLog extends _Base_ {
 		return self::getFiltersHtml($filters);
 	}
 
-	public function list(): void
-	{
-		$data = self::getDataForTemplate_List();
-		$data['page-id'] = 'users-login-log-page';
-		Core::$template_obj->loadTemplate('_default_', $data);
-		Core::$template_obj->showHtml();
-	}
 
 	/** Only get_list: the common actions (delete and others) must not reach the log. */
 	public function ajax(): void

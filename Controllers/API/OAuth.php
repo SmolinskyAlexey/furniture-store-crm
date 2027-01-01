@@ -338,13 +338,6 @@ final class OAuth
         if (!is_array($tokens)) { throw new \RuntimeException('invalid_grant'); }
         return $tokens;
     }
-    public static function authenticateBearer(string $header): bool
-    {
-        try {
-            $principal = (new self())->principal($header);
-            return is_array($principal) && \System\Auth::activateAiAgentOAuthContext($principal['api'], $principal['user']);
-        } catch (\Throwable) { return false; }
-    }
     /** All authorization checks are fresh, not trusted from token metadata. */
     public function principal(string $header): ?array
     {

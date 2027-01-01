@@ -52,31 +52,4 @@ class CashMovements extends _Base_
         ");
     }
 
-    public static function getTodayCashFlowByPaymentMethod()
-    {
-        global $SQL;
-
-        $today = date('Y-m-d');
-
-        $query = "
-            SELECT 
-                CASE 
-                    WHEN w.payment_method IS NULL OR w.payment_method = 0 THEN 0 
-                    ELSE w.payment_method 
-                END AS payment_method,
-                SUM(CASE WHEN w.direction = 'cash_in'  THEN w.amount ELSE 0 END) AS income,
-                SUM(CASE WHEN w.direction = 'cash_out' THEN w.amount ELSE 0 END) AS outcome,
-                SUM(CASE WHEN w.direction = 'cash_in'  THEN w.amount ELSE -w.amount END) AS net
-            FROM " . self::$table_name . " AS w
-            WHERE DATE(w.created_at) = '$today'
-            GROUP BY 
-                CASE 
-                    WHEN w.payment_method IS NULL OR w.payment_method = 0 THEN 0 
-                    ELSE w.payment_method 
-                END
-            ORDER BY net DESC
-        ";
-
-        return $SQL->getAllResults($query) ?: [];
-    }
 }

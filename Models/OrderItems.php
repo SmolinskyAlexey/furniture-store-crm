@@ -7,36 +7,6 @@ class OrderItems extends _Base_
 	public static string $table_name = 'order_items';
 
 
-	public static function getItemsByIds(array $item_ids) { 
-    
-        global $SQL;
-
-        if (empty($item_ids)) {
-	        return []; // возвращаем пустой массив, если нет ID
-	    }
-	    foreach ($item_ids as $key => $value) {
-	    	$item_ids[$key] = "'".$value."'";
-	    }
-        $itemsIds = implode(",", $item_ids);
-		$query = "
-	        SELECT
-	       		p.id, 
-	            p.name AS name,
-	            c.name AS category,
-	            p.price,
-	            p.img1 AS image
-	        FROM 
-	            products p
-            JOIN
-        		categories c ON p.category_id = c.id
-	        WHERE 
-	            p.id IN(".$itemsIds.")";
-
-        $list = $SQL->getAllResults($query);
-
-        return $list;
-    }
-
 	public static function getOrderItems(int $order_id) {
     
         global $SQL;
@@ -91,9 +61,5 @@ class OrderItems extends _Base_
         return $list;
     }
 
-
-
-
-	
 
 }

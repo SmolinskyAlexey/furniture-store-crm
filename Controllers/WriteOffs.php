@@ -7,101 +7,46 @@ use System\Core;
 class WriteOffs extends _Base_ {
 
     public static $tableSettingsKey = 'writeoffs';
-    public static $current_object   = 'writeoff';
     
     protected const MODEL_CLASS = \Models\ProductWriteOffs::class;
+	protected const PAGE_ID = 'writeoffs-page';
+
+	protected const COLUMNS = [
+		'id'           => '№',
+		'product_id'   => 'product',
+		'quantity'     => 'quantity',
+		'warehouse_id' => 'warehouse',
+		'reason'       => 'reason',
+		'comment'      => 'comment',
+		'manager_id'   => 'manager',
+		'created_at'   => 'created_at',
+		'actions'      => 'actions',
+	];
     
     public function __construct()
     {
         \System\Template::$createBtn = true;
     }
-    
-    public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-    {
-        $table_head = array();
 
-        $table_head['id'] = array(
-            'name' => '№',
-            'column_td' => 'id'
-        );
-        
-        $table_head['product_id'] = array(
-            'name' => 'product',
-            'column_td' => 'product_id'
-        );  
-        $table_head['quantity'] = array(
-            'name' => 'quantity',
-            'column_td' => 'quantity'
-        );
-        $table_head['warehouse_id'] = array(
-            'name' => 'warehouse',
-            'column_td' => 'warehouse_id'
-        );
-        $table_head['reason'] = array(
-            'name' => 'reason',
-            'column_td' => 'reason'
-        );
-        $table_head['comment'] = array(
-            'name' => 'comment',
-            'column_td' => 'comment'
-        );
-        $table_head['manager_id'] = array(
-            'name' => 'manager',
-            'column_td' => 'manager_id'
-        );
-        $table_head['created_at'] = array(
-            'name' => 'created_at',
-            'column_td' => 'created_at'
-        );
-        $table_head['actions'] = array(
-            'name' => 'actions',
-            'column_td' => 'actions'
-        );
-        return self::getTableHeadHtml($table_head, $only_values, $show_all);
-    }
-    
-    public function list(): void {
-        $data = self::getDataForTemplate_List();
-        $data['is_big_popup'] = true;
-        $data['page-id'] = 'writeoffs-page';
 
-        Core::$template_obj->loadTemplate('_default_', $data);
-        Core::$template_obj->showHtml();
-    }
-    
+	public static function listRow(array $row): array
+	{
+		$product = \Models\Products::getFullInfo($row['product_id']);
+		$product['attributes'] = \Models\Attributes::getAttributesForProduct($row['product_id']);
+
+		$row = parent::listRow($row);
+		$row['warehouse_name'] = \Models\Warehouses::getNameWithLangById($row['warehouse_id']);
+		$row['manager_name']   = \Models\TeamUsers::getNameWithLangById($row['manager_id']);
+		$row['products']       = [$product];
+		return $row;
+	}
+
     public function ajax(): void {
         if (!isset($_POST['action'])) {
             \System\Core::exit('error _POST action');
         }
         
-        if ($_POST['action'] == 'get_list') {
-            $offset = (isset($_POST['offset']) ? $_POST['offset'] : 0);
-            $limit  = (isset($_POST['limit'])  ? $_POST['limit']  : 5);
-            $resp   = \Models\ProductWriteOffs::getList($offset, $limit, $_POST);
-            
-            $list = array();
-            foreach ($resp as $key => $value) {
-                foreach ($value as $colName => $colData) {
-                    if($colName == "created_at"){
-                        if(!empty($colData)){
-                            $colData = date("d.m.Y H:i", strtotime($colData));
-                        }
-                    }
-                    $list[$key][$colName] = $colData;
-                }
-                $list[$key]['warehouse_name'] = \Models\Warehouses::getNameWithLangById($value['warehouse_id']);
-                $list[$key]['manager_name']   = \Models\TeamUsers::getNameWithLangById($value['manager_id']);
-                $prodInfo = \Models\Products::getFullInfo($value["product_id"]);
-                $prodInfo["attributes"] = \Models\Attributes::getAttributesForProduct($value["product_id"]);
-                $list[$key]['products']       = array($prodInfo);
-            }
-            
-            \System\Response::okJSON([
-                'list'      => $list,
-                'total_num' => \Models\ProductWriteOffs::getNumRecords($_POST),
-            ]);
-        }
-        else if ($_POST['action'] == 'add') {
+        if ($_POST['action'] == 'add') {
             global $AUTH_USER;
 
             $wh_id = $_POST['warehouse_id'] ?? '';

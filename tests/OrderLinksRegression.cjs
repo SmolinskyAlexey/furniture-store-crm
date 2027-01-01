@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-const context = vm.createContext({window: {}, ui: {v: x => x ?? '—', name: x => x, money: x => x}, LANGS: {get: () => 'Открыть заказ'}});
+const context = vm.createContext({window: {}, ui: {esc: x => String(x ?? '').replaceAll('<', '&lt;').replaceAll('>', '&gt;'), v: x => x ?? '—', name: x => x, money: x => x}, LANGS: {get: () => 'Открыть заказ'}});
 for (const file of ['SupplierRequestsTemplates.js', 'RefundsTemplates.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets/js', file), 'utf8'), context);
 }

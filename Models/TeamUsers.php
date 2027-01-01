@@ -15,6 +15,7 @@ class TeamUsers extends _Base_
 	
 	
 	//------------------------------
+    public const SEARCH_KEYS = ['id'];
     public const STRING_KEYS = [
 		'name', 
 		'name_ru', 
@@ -23,29 +24,19 @@ class TeamUsers extends _Base_
 		'phone', 
 		'admin_comment', 
 	];
-	
-	
-	
-	
+
+
 	//------------------------------
-    public static function getTeamUsersByIds(array $item_ids)
+    public static function getTeamUsersByIds(array $item_ids): array
     {
         global $SQL;
-        if(!empty($item_ids) && is_array($item_ids) && !empty($item_ids[0])){
-            $itemsIds = implode(",", $item_ids);
-            $list = $SQL->getAllResults(
-                "SELECT
-                    id,name
-                FROM 
-                    ".(self::$table_name)." tu
-                WHERE 
-                    tu.id IN({$itemsIds})"
-            );
 
-
-            return $list;
+        $item_ids = array_filter(array_map('intval', $item_ids));
+        if (empty($item_ids)) {
+            return [];
         }
-        return array();
+
+        return $SQL->getAllResults('SELECT `id`, `name` FROM `'. self::$table_name .'` WHERE `id` IN ('. implode(',', $item_ids) .')');
     }
     public static function getListWithWh(){
         $list = \Models\Warehouses::getList();

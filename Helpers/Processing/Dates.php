@@ -22,17 +22,6 @@ class Dates
     }
 
 
-
-
-
-
-
-
-
-
-
-
-
     /** functions.php - format_date_from_db **/
     public static function formatDateFromDb($date, $new_format = 'd.m.Y')
     {
@@ -52,7 +41,6 @@ class Dates
     }
 
 
-
     /** functions.php - validateDate **/
     public static function validateDate($date, $format = 'Y-m-d')
     {
@@ -65,25 +53,6 @@ class Dates
         // The Y ( 4 digits year ) returns TRUE for any integer with any number of digits so changing the comparison from == to === fixes the issue.
         return $d && $d->format($format) === $date;
     }
-
-    /** functions.php - timestampToDate **/
-    public static function timestampToDate(int $timestamp, string $date_format = 'Y-m-d H:i:s')
-    {
-
-        if ($timestamp > 0) {
-            return date($date_format, $timestamp);
-        } else {
-            return null;
-        }
-    }
-
-	
-	
-	
-	
-
-    
-
 
 
 }

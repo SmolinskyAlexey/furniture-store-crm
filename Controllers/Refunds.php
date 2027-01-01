@@ -8,9 +8,21 @@ use System\Response;
 class Refunds extends _Base_
 {
 	public static $tableSettingsKey = 'return_items'; 
-	public static $current_object   = 'return_items';
 	
     protected const MODEL_CLASS = \Models\Refunds::class;
+	protected const PAGE_ID = 'refunds-page';
+
+	protected const COLUMNS = [
+		'id'                  => 'id',
+		'order_id'            => 'order_id',
+		'product_ids'         => 'products',
+		'reason'              => 'reason',
+		'type'                => 'type',
+		'comment'             => 'comment',
+		'warehouse_id'        => 'warehouse',
+		'total_refund_amount' => 'total_refund_amount',
+		'actions'             => 'actions',
+	];
     private const REFUND_TYPES = [1 => 'money', 2 => 'exchange', 3 => 'warehouse'];
 
 	public static function getFilters(){
@@ -22,79 +34,14 @@ class Refunds extends _Base_
 		return self::getFiltersHtml( $filters );
 	}
 
-	public static function getTableHead($only_values = false, $show_all = false, $filters = []) {
-		
-		$table_head = array();
-		/**
-		 * 
-		 *   order_id
-			product_ids
-			reason
-			type
-			comment
-			warehouse_id
-			created_at  */
-		$table_head['id'] = array(
-			'name' => 'id',
-			'column_td' => 'id'
-		);
-		$table_head['order_id'] = array(
-			'name' => 'order_id',
-			'column_td' => 'order_id'
-		);
-		$table_head['product_ids'] = array(
-			'name' => 'products',
-			'column_td' => 'product_ids'
-		);
-		$table_head['reason'] = array(
-			'name' => 'reason',
-			'column_td' => 'reason'
-		);
-		$table_head['type'] = array(
-			'name' => 'type',
-			'column_td' => 'type'
-		);
-		$table_head['comment'] = array(
-			'name' => 'comment',
-			'column_td' => 'comment'
-		);
-		$table_head['warehouse_id'] = array(
-			'name' => 'warehouse',
-			'column_td' => 'warehouse'
-		);
-		$table_head['total_refund_amount'] = array(
-			'name' => 'total_refund_amount',
-			'column_td' => 'total_refund_amount'
-		);
-		$table_head['actions'] = array(
-			'name' => 'actions',
-			'column_td' => 'actions'
-		);
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-		
-	}
-	
-	
-	public function list(): void {
-		
-		$data = self::getDataForTemplate_List();
-		
-		$data['page-id'] = 'refunds-page';
-		
-		Core::$template_obj->loadTemplate('_default_', $data);
-		Core::$template_obj->showHtml();
-		
-	}
 
     public function ajax(): void {
 		
 		if (!isset($_POST['action'])) {
             \System\Core::exit('error _POST action');
 		}
-		
-		
-		
-		
+
+
 		if ($_POST['action'] == 'get_list') {
 
 			$offset = (isset($_POST['offset']) ? $_POST['offset'] : 0);
@@ -373,20 +320,15 @@ class Refunds extends _Base_
 			}
 		
 		}  
-		
-		
-		
-		
+
+
 		//-----------------------
 		self::ajaxActionsCommon();
 		
 		
     }
-	
-	
-	
-	
-	
+
+
 	public static function getRefundInfo(int $refund_id, int $order_id): array {
 		
 		
@@ -411,9 +353,8 @@ class Refunds extends _Base_
 				
 				$list[$key]["quantity"] = (int)\Models\OrderItems::getColumnValue('quantity', ['order_id'=>$order_id,'product_id'=>$product_id]);
 				$list[$key]["price"]    = (float)\Models\OrderItems::getColumnValue('price',  ['order_id'=>$order_id,'product_id'=>$product_id]);
-				
-				
-				
+
+
 				$list[$key]["images"] = [];
 				for ($i=0; $i < 1; $i++) {    
 					$ti = $i;
@@ -474,33 +415,20 @@ class Refunds extends _Base_
 		}
 		
 		$data['products'] = $list;
-		
-		
-		
-		
+
+
 		$data['order_id'] = $order_id; 
 		$data['order']    = (array)\Controllers\Orders::getOrderInfo($order_id);
 		
 		$data['isEditable'] = (bool)1;
 		$data['status']     = ($stTmp['name']??'Неизвестный статус');
-		
-		
-		
+
+
 		return $data;
 		
 	}
 
-	
-	
-	
-	
-	
-	
-	
-	
+
 }
-
-
-
 
 

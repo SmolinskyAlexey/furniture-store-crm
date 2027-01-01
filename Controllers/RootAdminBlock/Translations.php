@@ -7,13 +7,20 @@ use System\Core;
 class Translations extends \Controllers\_Base_
 {
 	public static $tableSettingsKey = 'translations';
-	public static $current_object   = 'translation';
 
 	protected const MODEL_CLASS = \Models\RootAdminBlock\Translations::class;
+	protected const PAGE_ID = 'translations-page';
 
-	
-	
-	
+	protected const COLUMNS = [
+		'id'       => 'id',
+		'key'      => 'key',
+		'value_ru' => 'RU',
+		'value_uk' => 'UA',
+		'value_en' => 'EN',
+		'actions'  => 'actions',
+	];
+
+
     public function __construct()
     {
         if ( empty(\System\Auth::$auth_user["isRootAdmin"]) ) {
@@ -22,54 +29,9 @@ class Translations extends \Controllers\_Base_
 
         \System\Template::$createBtn = true;
     }
-	
-	
-	
 
 
-	public function list()
-	{
-		
-		$data = self::getDataForTemplate_List();
-		$data['is_big_popup'] = true;
-		$data['tableSettingsKey'] = 'translations';
-		
-		$DataList = self::MODEL_CLASS::getList(0,0);
-		foreach ($DataList as $key => $dataforHTML) {
-			
-			$data["tbody_html"].='<tr>';
-			
-			foreach ($data["table_head"] as $col_name => $head_data):
-				if($col_name != 'actions'):
-					$colName = $col_name;
-					$colData = $dataforHTML[$colName];
-					
-					$data["tbody_html"].="<td>{$colData}</td>";
-				endif;
-			endforeach;
-			
-			$data["tbody_html"].='
-			<td class="actions-cell">
-                <div class="actions-wrapper">
-					<button class="btn btn-icon btn-secondary" onclick="window.showUniversalModal(\''.self::$tableSettingsKey.'\','.$dataforHTML["id"].')" title="Редактировать">✏️</button> 
-                </div>
-            </td>';
-            $data["tbody_html"].='</tr>';
-		}
-		
-		
-		
-		
-		Core::$template_obj->loadTemplate('_default_', $data);
-		Core::$template_obj->showHtml();
-		
-		
-		
-		
-	}
-
-
-	public function ajaxActions()
+	public function ajax()
 	{
 		if (!isset($_POST['action'])) {
 			Core::exit('error _POST action');
@@ -133,137 +95,11 @@ class Translations extends \Controllers\_Base_
 			}
 		}
 
-		else if ($_POST['action'] == 'list') {
-			
-            $offset = (isset($_POST['offset']) ? $_POST['offset'] : 0);
-			$limit  = (isset($_POST['limit'])  ? $_POST['limit']  : 5);
-			$resp   = self::MODEL_CLASS::getList($offset, $limit, $_POST);
-            
-			
-			$list = array();
-            foreach ($resp as $key => $value) {
-				
-				foreach ($value as $colName => $colData) {
-					$list[$key][$colName] = $colData;
-				}
-				
-            }
-			
-			
-            \System\Response::okJSON([
-                'list'      => $list,
-                'total_num' => self::MODEL_CLASS::getNumRecords($_POST),
-            ]);
-			
-		}
-		else if ($_POST['action'] == 'detail') {
-			if (isset($_POST['item']) && !empty($_POST['item'])) {
-				$id = (int) $_POST['item'];
-				if ($id > 0) {
-					$item = self::MODEL_CLASS::getFullInfo($id);
-					if (!empty($item)) {
-						$item['is_new'] = false;
-						$item['can_edit'] = true;
-
-						echo Core::$template_obj->loadTemplatePart('admin_block/translations', $item);
-						Core::exit();
-					}
-				}
-			}
-		}
-		else if ($_POST['action'] == 'create_form') {
-			echo Core::$template_obj->loadTemplatePart('admin_block/translations', ['is_new' => true, 'can_edit' => true]);
-			Core::exit();
-		}
-
-
 
 		//-----------------------
 		self::ajaxActionsCommon();
 	}
 
-
-
-	public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-	{
-
-		$table_head = [];
-
-		$table_head['id'] = array(
-			'name'  => 'id',
-			'width' => 60,
-			'disable_filter' => true,
-			'disable_filter_menu' => true
-		);
-		$table_head['key'] = array(
-			'name'  => 'key',
-			'width' => 200,
-		);
-
-		$table_head['value_ru'] = array(
-			'name'  => 'RU',
-			'width' => 250,
-		);
-		$table_head['value_uk'] = array(
-			'name'  => 'UA',
-			'width' => 250,
-		);
-		$table_head['value_en'] = array(
-			'name'  => 'EN',
-			'width' => 250,
-		);
-		$table_head['actions'] = array(
-			'name' => 'actions',
-			'column_td' => 'actions',
-			
-		);
-
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-	}
-
-	public static function getFilters()
-	{
-
-		#============================================
-		$active_filters = self::getFiltersFromRequest();
-		$active_filters['f'] = self::fast_filters($active_filters['f']);
-
-
-		$filters_array = [];
-
-		#============================================
-		# fast_filters
-		#============================================
-		$fast_filters = array();
-
-		foreach ($filters_array as $f) {
-
-			if (isset($f['fast_filter']) && $f['fast_filter']) {
-
-				$fast_filters[] = array(
-					'target' 	=> $f['filter_name'],
-					'name' 		=> (isset($f['title']) ? $f['title'] : ''),
-					'class'     => (isset($f['class']) ? $f['class'] : '')
-				);
-			}
-		}
-
-		echo \Helpers\Html\Tables::getFiltersBlock($filters_array, $active_filters);
-		return;
-
-	}
-
-	public function getFastFiltersCount()
-	{
-		$result = array();
-		echo json_encode($result);
-		return;
-	}
-
-	public static function fast_filters($active_filters)
-	{
-		return $active_filters;
-	}
 
 	public static function insertOrUpdate($data, $info = array())
 	{
@@ -294,9 +130,6 @@ class Translations extends \Controllers\_Base_
 	}
 
 
-
-	
-	
 	public static function file_put_contents22(): void
 	{
 		
@@ -317,9 +150,6 @@ class Translations extends \Controllers\_Base_
 		if (!is_dir($lang_dir_js)) {
 			mkDir($lang_dir_js);
 		}
-		
-		
-
 
 
 		//==================================================================
@@ -359,8 +189,6 @@ class Translations extends \Controllers\_Base_
 			}
 			reName($tmpPath,  $lang_dir . $k .'.php');
 			unset($php_code);
-			
-			
 
 
 			//--------------------------------------------------------------
@@ -371,7 +199,6 @@ class Translations extends \Controllers\_Base_
 			foreach ($lang_texts as $langKey => $langValue) {
 				$jsTextByTechname .= '' . PHP_EOL . ' LANGS.lang_texts["'. $langKey .'"] = "' . str_replace('"', '\"', $langValue) . '"; ';
 			}
-
 
 
 			// save-2
@@ -388,15 +215,10 @@ class Translations extends \Controllers\_Base_
 		}
 
 
-
-
-
 		//=======================================
 		
 
 	}
-	
-	
-	
-	
+
+
 }

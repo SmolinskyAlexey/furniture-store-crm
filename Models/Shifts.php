@@ -30,6 +30,7 @@ class Shifts extends _Base_
     ];
 
     public const SEARCH_KEYS = ['id', 'warehouse_id', 'start_comment', 'end_comment', 'start_cash', 'end_cash'];
+    public const DAY_FILTER_KEYS = ['created_at'];
 	
     public static function getLastEndCash( $warehouse_id = 1 ){
     	global $SQL;
@@ -46,60 +47,6 @@ class Shifts extends _Base_
     	return 0.00;
     }
 
-	public static function getWhereSqlParts(array $filters = []): string {
-		
-		$db_cols = self::getCurrentColumnsNames();
-		
-		$sql_parts_array = [];
-		
-		forEach ($filters as $k => $v) {
-			
-			if ($k == 'search') {
-				
-				$search = \Helpers\Processing\StringData::safeString($v);
-
-				if (!empty($search)) {
-					
-					$search = '"%'. $search .'%"';
-
-					//----------------------------
-					foreach (static::SEARCH_KEYS as $k) {
-						$searchArr[] = '`'.$k.'` LIKE '.$search;
-					}
-					$sql_parts_array[] = ' ( '. join(' OR ', $searchArr) .' ) ';
-					
-					unSet($searchArr); 
-					unSet($search);
-					unSet($filters['search']);
-					
-				}
-				
-				
-			}
-			else if ($k == "created_at"){
-				$sql_parts_array[] = " DATE(created_at) = '$v' ";
-			}
-			else if ($k == "warehouse_id"){
-			    $sql_parts_array[] = " warehouse_id = '$v' ";
-			}
-			else {
-				
-				if ( in_array($k, $db_cols) ) {
-					$sql_parts_array[] = ' `'. $k ."` = '" . $v . "' ";
-				}
-				
-			}
-			
-		}
-		//------------------------
-		$sql_where = '';
-		if ( !empty($sql_parts_array) ) {
-			$sql_where = ' WHERE '. join(' AND ', $sql_parts_array);
-		}
-		//------------------------
-		return $sql_where; 
-		
-	}
 	
 	/* CREATE TABLE IF NOT EXISTS `shifts` (
 		  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -122,21 +69,14 @@ class Shifts extends _Base_
 		  ADD COLUMN `cash_movements_json` JSON DEFAULT NULL COMMENT 'Движения денег в формате JSON';
 
 
-		
-		
-		
 		ALTER TABLE `orders`
 		  ADD COLUMN `shift_id` INT(10) UNSIGNED DEFAULT NULL COMMENT 'Смена, в рамках которой оформлен заказ',
 		  ADD KEY `idx_shift_id` (`shift_id`);
 
-		
-		
+
 	*/
-	
-	
-	
-	
-	
+
+
 	public static function getAllShiftsToday(): array {
 		global $SQL;
 
@@ -155,11 +95,8 @@ class Shifts extends _Base_
         }
         return $list;
 	}
-	
 
 
-		
-	
 	public static function getCurrentShiftId(?int $warehouse_id = null): int {
         
 		global $SQL;
@@ -328,23 +265,5 @@ class Shifts extends _Base_
 	    return $result;
 	}
 
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
+
 }

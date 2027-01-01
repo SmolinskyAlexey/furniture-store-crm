@@ -3,11 +3,21 @@ window.ui = {
     v(value) {
         return (value === null || value === undefined || value === 'null' || value === '') ? '<span class="muted">—</span>' : value;
     },
-    money(value) {
+    esc(value) {
+        return String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+    },
+    // Строка из базы в ячейке: экранированный текст или прочерк
+    text(value) {
+        return (value === null || value === undefined || value === 'null' || value === '') ? this.v(value) : this.esc(value);
+    },
+    // Копейки показываем только там, где они важны: долг 0,30 не должен выглядеть как 0
+    money(value, kopecks = false) {
         if (value === null || value === undefined || value === '' || value === 'null') return '<span class="muted">—</span>';
         const n = Number(String(value).replace(/[\s ]/g, '').replace(',', '.'));
         if (!Number.isFinite(n)) return value;
-        return `<span class="num">${(n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('ru-RU')}&nbsp;₴</span>`;
+        const sum = kopecks ? Math.round(n * 100) / 100 : Math.round(n);
+        const digits = Number.isInteger(sum) ? 0 : 2;
+        return `<span class="num">${(sum < 0 ? '−' : '') + Math.abs(sum).toLocaleString('ru-RU', {minimumFractionDigits: digits, maximumFractionDigits: digits})}&nbsp;₴</span>`;
     },
     names: {
         money: 'Деньги', exchange: 'Обмен', warehouse: 'На склад', delivered: 'Доставлен',
@@ -16,11 +26,6 @@ window.ui = {
     },
     name(code) {
         return this.names[code] || this.v(code);
-    },
-    count(n, one, few, many) {
-        const a = Math.abs(n) % 100, b = a % 10;
-        const word = (a > 10 && a < 20) ? many : (b === 1 ? one : (b >= 2 && b <= 4 ? few : many));
-        return `Всего ${n} ${word}`;
     },
     // Остаток «Склад: <b>N</b><br>…» с сервера → бейджи «N шт» (минус красным) и имя склада
     stock(value) {

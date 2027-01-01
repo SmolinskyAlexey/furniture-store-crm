@@ -7,10 +7,9 @@ spl_autoload_register(static function($class) { $file=PATH.'/'.str_replace('\\',
 require __DIR__.'/OAuthFixtureStorage.php';
 require __DIR__.'/FurnitureBusinessHttpFixture.php';
 class FixtureLoginTemplate {
-    public static $page_title='';private string $name='';private static string $js='';
+    public static $page_title='';private string $name='';
     public function loadTemplate($name): void { $this->name=$name; }
-    public static function addJsInline($js): void { self::$js.=$js; }
-    public function showHtml(): void { include PATH.'/Tpl/'.$this->name.'.php';echo '<script>'.self::$js.'</script>'; }
+    public function showHtml(): void { include PATH.'/Tpl/'.$this->name.'.php'; }
 }
 class FixtureLoginLang { public static function getText($key) { return $key; } }
 class FixtureLoginUsers {

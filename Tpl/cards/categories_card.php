@@ -33,8 +33,6 @@ if ($is_new == true) {
             </div>
 
             <div class="modal-body">
-                <div id="alert_danger_add" class="alert alert-danger" role="alert" style="display: none;">
-                </div>
                 <div class="modal-row row">
                     <div class="column">
 
@@ -105,8 +103,8 @@ if ($is_new == true) {
                                             <!--                        <label><i class="fa-solid fa-upload"></i>Выберите файл</label>-->
                                         </div>
                                         <?php if (!$is_new && !empty($data['img' . $i])) : ?>
-                                            <div>
-                                                <input id="is_delete" type="checkbox" name="img<?php echo $i ?>_delete" value="1" style=" width: 22px;">
+                                            <div class="file-delete">
+                                                <input id="is_delete" type="checkbox" name="img<?php echo $i ?>_delete" value="1">
                                                 <label for="is_delete"> Удалить</label>
                                             </div>
                                         <?php endif; ?>

@@ -1,35 +1,3 @@
-window.validateOrderPaymentDates = (form, focus = false) => {
-    const fields = {prepay:'Предоплата', prepay_2:'Предоплата 2', postpay:'Доплата', postpay2:'Доплата 2', services_pay:'Оплата услуг доставки'};
-    let firstInvalid = null;
-    for (const [amountName, label] of Object.entries(fields)) {
-        const amount = form.querySelector(`[name="${amountName}"]`);
-        const date = form.querySelector(`[name="${amountName}_date"]`);
-        if (!amount || !date) continue;
-        form.querySelectorAll('.payment-date-summary').forEach(message => { message.hidden = true; });
-        const invalid = Number(amount.value || 0) !== 0 && (!date.value || !date.validity.valid);
-        date.classList.toggle('payment-date-invalid', invalid);
-        date.setAttribute('aria-invalid', invalid ? 'true' : 'false');
-        let message = date.parentElement.querySelector('.payment-date-error');
-        if (invalid && !message) {
-            message = document.createElement('div');
-            message.className = 'payment-date-error';
-            message.setAttribute('role', 'alert');
-            date.parentElement.appendChild(message);
-        }
-        if (message) {
-            message.textContent = invalid ? `${label}: укажите дату оплаты` : '';
-            message.hidden = !invalid;
-        }
-        if (invalid && !firstInvalid) firstInvalid = date;
-    }
-    if (focus && firstInvalid) {
-        firstInvalid.scrollIntoView({block:'center'});
-        firstInvalid.focus();
-        showNotification('Укажите даты оплат в выделенных красным полях. Заказ не сохранён.', 'error');
-    }
-    return !firstInvalid;
-};
-
 window.showUniversalModal = async (objectType, objectId, orderId = null) => {
 
     // jQuery('#modalEditTop .modal-content').addClass('loader'); // TODO прикрепить лоадер

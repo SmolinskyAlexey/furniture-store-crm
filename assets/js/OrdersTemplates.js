@@ -1,9 +1,5 @@
 window.OrdersTemplates = class {
 
-    static money(value) {
-        return Math.round(Number(value) || 0).toLocaleString('ru-RU') + '&nbsp;₴';
-    }
-
     // Только внесённые платежи, полоса «оплачено из суммы», долг отдельной строкой
     static renderPayments(order) {
         const lines = [
@@ -20,20 +16,19 @@ window.OrdersTemplates = class {
         const percent = base > 0 ? Math.min(100, Math.round(paid / base * 100)) : 0;
 
         let html = `<div class="order-pay">`;
-        html += `<div class="order-pay-sum">Оплачено <b class="num">${this.money(paid)}</b>${base > 0 ? ` из <span class="num">${this.money(base)}</span>` : ''}</div>`;
+        html += `<div class="order-pay-sum">Оплачено <b>${ui.money(paid)}</b>${base > 0 ? ` из ${ui.money(base)}` : ''}</div>`;
         if (base > 0) html += `<div class="order-pay-bar"><span style="width:${percent}%"></span></div>`;
         html += lines.map(([title, sum, method]) =>
-            `<div class="order-pay-line">${title}: <span class="num">${this.money(sum)}</span>${method ? ` <small>${method}</small>` : ''}</div>`
+            `<div class="order-pay-line">${title}: ${ui.money(sum)}${method ? ` <small>${method}</small>` : ''}</div>`
         ).join('');
         if (services > 0) {
-            html += `<div class="order-pay-line">Оплата доставки: <span class="num">${this.money(services)}</span>${order.payment_method_services_name ? ` <small>${order.payment_method_services_name}</small>` : ''}</div>`;
+            html += `<div class="order-pay-line">Оплата доставки: ${ui.money(services)}${order.payment_method_services_name ? ` <small>${order.payment_method_services_name}</small>` : ''}</div>`;
         }
-        if (debt > 0) html += `<div class="order-pay-debt">Долг <span class="num">${this.money(debt)}</span></div>`;
-        else if (debt < 0) html += `<div class="order-pay-debt">Переплата <span class="num">${this.money(-debt)}</span></div>`;
+        if (debt > 0) html += `<div class="order-pay-debt">Долг ${ui.money(debt)}</div>`;
+        else if (debt < 0) html += `<div class="order-pay-debt">Переплата ${ui.money(-debt)}</div>`;
 
         (order.payment_errors || []).forEach(message => {
-            const safe = String(message).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
-            html += `<div role="alert" style="color:#b91c1c;background:#fef2f2;font-weight:700;padding:4px;margin-top:4px;border-radius:6px">${safe}</div>`;
+            html += `<div role="alert" class="payment-warning">${ui.esc(message)}</div>`;
         });
         return html + `</div>`;
     }
@@ -101,7 +96,7 @@ window.OrdersTemplates = class {
                 <td>${order.warehouse_name}<br><span class="muted">${order.manager_name}</span></td>
 
                 <td class="num">
-                    ${order.services != 0 ? window.OrdersTemplates.money(order.services) : '<span class="muted">—</span>'}
+                    ${order.services != 0 ? ui.money(order.services) : '<span class="muted">—</span>'}
                 </td>
 
                 <td class="comment-cell">${order.comment}</td>

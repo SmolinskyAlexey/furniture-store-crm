@@ -2,11 +2,9 @@
 
 namespace Controllers\API;
 
-class DebugLog
+class DebugLog extends Base
 {
-    private array $input = [];
-
-    public function __construct()
+public function __construct()
     {
         $this->requireDebugKey();
         $this->input = $this->getInput();
@@ -69,26 +67,6 @@ class DebugLog
         }
     }
 
-    private function getInput(): array
-    {
-        $input = [];
-        $raw = file_get_contents('php://input');
-        if (is_string($raw) && trim($raw) !== '') {
-            $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw);
-            $json = json_decode($raw, true);
-            if (is_array($json)) {
-                $input = $json;
-            }
-        }
-        if (!empty($_GET)) {
-            $input = array_merge($input, $_GET);
-        }
-        if (!empty($_POST)) {
-            $input = array_merge($input, $_POST);
-        }
-
-        return $input;
-    }
 
     private function headers(): array
     {

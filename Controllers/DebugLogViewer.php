@@ -29,8 +29,6 @@ class DebugLogViewer extends _Base_
             \System\Core::$template_obj->content = "file is empty";
 			\System\Core::$template_obj->showHtml();
         }
-		
-
 
 
         //-----------------
@@ -133,10 +131,9 @@ class DebugLogViewer extends _Base_
                 $message = str_replace( [$root.'/web', $root],  '',  $message );
                 $message = preg_replace(
                     '/(\/[a-zA-Z0-9_\-\/\.]+\.php:[0-9]+)/',
-                    '<br/><b style="color: purple;">$1</b>',
+                    '<br/><b class="er_file">$1</b>',
                     $message
                 );
-
 
 
                 // Подсветка рефереров
@@ -153,8 +150,6 @@ class DebugLogViewer extends _Base_
                 }
 
 
-
-
                 // Форматируем и возвращаем строку
                 $errKey = $formattedDate.$er_type;
 
@@ -169,10 +164,6 @@ class DebugLogViewer extends _Base_
                 $groupedErrors[$errKey]['referer'] = $referer;
 
             }
-
-
-
-
 
 
         }
@@ -210,73 +201,6 @@ class DebugLogViewer extends _Base_
         ?>
 
 
-
-
-        <style>
-            body {
-                font-family: Arial, sans-serif;
-                background-color: #f7f7f7;
-                margin: 0;
-                padding: 0;
-            }
-            .log-container {
-                margin: 15px auto;
-                padding: 15px;
-                max-width: 90%;
-                background: #fff;
-                border: 1px solid #ddd;
-                border-radius: 5px;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-                overflow-y: auto;
-                __max-height: 80vh;
-            }
-            .log-line {
-                font-family: monospace;
-                line-height: 1.5;
-                word-wrap: break-word;
-            }
-
-
-            span.er_date {
-                color: blue;
-                font-weight: bold;
-            }
-            span.referer {
-                color: teal;
-                font-style: italic;
-            }
-
-
-            .er_type {
-                font-weight: bold;
-                text-transform: uppercase;
-            }
-            .er_type_unknown {
-                color: red;
-                color: #333;
-            }
-            .er_type_fatal_error,
-            .er_type_parse_error,
-            .er_type_error {
-                color: red;
-            }
-            .er_type_warning {
-                color: orange;
-            }
-            .er_type_info {
-                color: green;
-            }
-            .er_type_other {
-                color: blue;
-            }
-
-
-
-        </style>
-
-
-
-
         <center class="header">
             <br/>
             <?php
@@ -302,7 +226,6 @@ class DebugLogViewer extends _Base_
         <br/>
 
 
-
         <?php
         $content = ob_get_contents();
         ob_end_clean();
@@ -315,7 +238,6 @@ class DebugLogViewer extends _Base_
 	
 	public function clear(): void
 	{
-
 
 
         // Путь к файлу лога

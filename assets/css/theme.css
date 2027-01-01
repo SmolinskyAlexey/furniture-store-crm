@@ -156,7 +156,7 @@ div.modal-content.shift-modal.shift-history-modal { max-width: 1000px; min-heigh
 .shift-history-modal .four-columns select, .shift-history-modal .four-columns input { box-sizing: border-box; height: 40px !important; min-height: 40px !important; width: 100%; padding-top: 0; padding-bottom: 0; }
 .shift-history-modal .four-columns .btn { height: 40px; }
 .shift-history-modal #historyForm + br { display: none; }
-#historyResult { margin-top: 14px; }
+#historyResult { display: none; margin-top: 14px; }
 @media (max-width: 700px) { .shift-history-modal .four-columns { grid-template-columns: 1fr 1fr; } }
 /* Фильтры — окно по центру */
 #modal-filters .modal-content { width: min(480px, calc(100vw - 32px)); max-width: 480px; height: auto; margin: 12vh auto 0; }
@@ -212,7 +212,7 @@ div.modal-content.shift-modal.shift-history-modal { max-width: 1000px; min-heigh
 #historyResult .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 14px 16px; background: var(--c-surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 #historyResult .card-header h5 { margin: 0; font-size: 15px; font-weight: 650; }
 #historyResult .card-header > small { color: var(--c-muted); }
-#historyResult .three-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 4px 0 0; }
+#historyResult .three-columns { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 4px 0 0; }
 #historyResult .three-columns .card { border-radius: var(--radius); padding: 10px 14px; }
 #historyResult .three-columns .card-body { text-align: left; padding: 0; }
 #historyResult .three-columns h5 { margin: 2px 0 0; font-size: 20px; font-variant-numeric: tabular-nums; }
@@ -491,7 +491,7 @@ form.modal-content.shift-modal:has(.shift-view) { min-width: min(900px, calc(100
 .checkbox_input .checkbox__check_mark::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, .25); transition: transform .15s; }
 .checkbox_input input:checked + .checkbox__check_mark { background-color: var(--c-primary); }
 .checkbox_input input:checked + .checkbox__check_mark::after { transform: translateX(14px); }
-.checkbox_input .tit { color: var(--c-text-2); font-size: 13px; }
+.checkbox_input .tit { flex: 1; color: var(--c-text-2); font-size: 13px; }
 .checkbox_input.disabled .checkbox__check_mark { opacity: .6; }
 
 /* Оплата: плитки «Сумма / Оплачено / Долг» */
@@ -883,7 +883,7 @@ body.sidebar-collapsed .admin-block-title { background: #39475d; }
     #modalProductSelect .select-warehouse-choose-prod .dropdown-filter { min-width: 0; flex: 1; }
     #modalProductSelect .product-card { flex-wrap: wrap; }
     #modalProductSelect .product-info { flex: 1 1 calc(100% - 64px); }
-    #modalProductSelect .product-card-right-container { flex: 1 1 100%; flex-direction: row; justify-content: space-between; align-items: center; }
+    #modalProductSelect .product-card-right-container { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; }
     #modalProductSelect .product-card-right-container-block { flex: 1; justify-content: flex-end; }
 }
 
@@ -897,7 +897,6 @@ body.sidebar-collapsed .admin-block-title { background: #39475d; }
 .shift-pill.shift-closed { background: var(--c-danger-soft); border-color: #f6c5c5; color: #7f1d1d; }
 .shift-pill .shift-dot { width: 8px; height: 8px; }
 .shift-pill .shift-sub { margin: 0; font-size: 12px; }
-#homePage > .shift-pill { margin-bottom: 12px; }
 .quick-action.qa-group { cursor: default; }
 .qa-group .qa-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .qa-group .qa-buttons .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 11px; font-size: 13px; font-weight: 650; border-color: var(--c-border-strong); }
@@ -957,3 +956,46 @@ body.sidebar-collapsed .admin-block-title { background: #39475d; }
 .client-orders-note { margin-top: 8px; font-size: 12px; }
 .client-source-select { width: 100%; min-height: 38px; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
 .client-source-active { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; }
+
+/* Окна, которые открывает скрипт */
+#modalContainer, #modalProductSelect { display: none; }
+
+/* Карточки документов: строки товаров, файлы, оплата */
+.products-table .product-card { margin-bottom: 10px; }
+.product-label { display: block; }
+.input-source-price { margin-right: 10px; }
+.product-attributes.is-column { flex-direction: column; }
+.supplier-request-file-input { margin-bottom: 8px; }
+.supplier-request-file-input a { text-decoration: none; }
+.supplier-request-file-input .file-input:not(:only-child), .supplier-request-file-input .file-delete { margin-top: 4px; }
+.file-delete input[type="checkbox"] { width: 22px; }
+.order-comment { margin-top: 16px; }
+.received-link { color: var(--c-success); text-decoration: underline; }
+.payment-warning { margin-top: 4px; padding: 4px; border-radius: var(--radius-sm); background: var(--c-danger-soft); color: var(--c-danger); font-weight: 700; }
+.in-stock-checkbox input { width: 15px; }
+#modalProductSelect .prev-arrow, #modalProductSelect .next-arrow { cursor: pointer; }
+.p-info { display: inline-block; vertical-align: top; }
+.history-loader { padding: 60px 20px; text-align: center; }
+.history-loader p { margin-top: 20px; }
+
+/* Телефон из чужой карточки: выбор клиента при сохранении заказа */
+.order-client-choice { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; background: var(--c-overlay, rgba(16,24,40,.45)); }
+.order-client-choice__box { width: calc(100% - 32px); max-width: 480px; max-height: 80vh; overflow: auto; padding: 20px; border-radius: var(--radius-lg, 12px); background: var(--c-surface, #fff); color: var(--c-text, #1c2230); box-shadow: var(--shadow-lg, none); }
+.order-client-choice__box p { margin: 0 0 12px; }
+.order-client-choice__box .btn { display: block; width: 100%; margin-top: 8px; text-align: left; white-space: normal; }
+
+/* Страницы ошибок 403 и 404 */
+.error-page { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--c-muted); text-align: center; }
+.error-page b, .error-page h1 { margin: 0; font-size: 50px; line-height: 1.1; }
+
+/* Журнал ошибок PHP (разработчик) */
+.log-container { max-width: 90%; margin: 15px auto; padding: 15px; overflow-y: auto; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.log-line { font-family: monospace; line-height: 1.5; overflow-wrap: anywhere; }
+.log-line .er_date { color: blue; font-weight: 700; }
+.log-line .referer { color: teal; font-style: italic; }
+.log-line .er_file { color: purple; }
+.log-line .er_type { font-weight: 700; text-transform: uppercase; }
+.log-line :is(.er_type_fatal_error, .er_type_parse_error, .er_type_error) { color: red; }
+.log-line .er_type_warning { color: orange; }
+.log-line .er_type_info { color: green; }
+.log-line .er_type_other { color: blue; }

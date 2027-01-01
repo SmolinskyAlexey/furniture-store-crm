@@ -17,20 +17,8 @@ class Products extends _Base_
 		'id',
 		'source_name',
 	];
-	
-	
-	
-		
-		
-		
-		
-		
-				
 
-				
 
-		
-	
 	public static function getList(int $start = 0, int $num = 0, array $filters = []): array {
         
 		global $SQL;
@@ -41,9 +29,8 @@ class Products extends _Base_
         if ($num > 0) {
             $limit = " LIMIT ". $start .", ". $num ." ";
         }
-		
-		
-		
+
+
 		//------------------------
 		$query = "
 			SELECT 
@@ -113,79 +100,39 @@ class Products extends _Base_
 				}
 				
 			}
-			else if ($k == 'in_stock') {
-				$wh_id = isset($_POST['warehouse_id']) && !empty($_POST['warehouse_id']) ? $_POST['warehouse_id'] : null;
-			    if (!empty($v)) {
-			        if (empty($wh_id)) {
-			            $sql_parts_array[] = ' p.id IN (
-			                SELECT product_id 
-			                FROM stock_balances 
-			                WHERE qty > 0
-			            ) ';
-			        } else {
-			            $sql_parts_array[] = ' p.id IN (
-			                SELECT product_id 
-			                FROM stock_balances 
-			                WHERE warehouse_id = ' . (int)$wh_id . ' AND qty > 0
-			            ) ';
-			        }
-			    }
-			}
-			else if ($k == 'only_negative') {
-				$wh_id = isset($_POST['warehouse_id']) && !empty($_POST['warehouse_id']) ? $_POST['warehouse_id'] : null;
-			    if (!empty($v)) {
-			        if (empty($wh_id)) {
-			            $sql_parts_array[] = ' p.id IN (
-			                SELECT product_id 
-			                FROM stock_balances 
-			                WHERE qty < 0
-			            ) ';
-			        } else {
-			            $sql_parts_array[] = ' p.id IN (
-			                SELECT product_id 
-			                FROM stock_balances 
-			                WHERE warehouse_id = ' . (int)$wh_id . ' AND qty < 0
-			            ) ';
-			        }
-			    }
+			else if ($k == 'in_stock' || $k == 'only_negative') {
+				if (!empty($v)) {
+					$wh_id = (int)($_POST['warehouse_id'] ?? 0);
+					$sql_parts_array[] = ' p.id IN (
+						SELECT product_id 
+						FROM stock_balances 
+						WHERE '. ($wh_id ? 'warehouse_id = '. $wh_id .' AND ' : '') .'qty '. ($k == 'in_stock' ? '>' : '<') .' 0
+					) ';
+				}
 			}
 			
 			else if ($k == 'search') {
 				
 				$search = \Helpers\Processing\StringData::safeString($v);
-				$attributes_list = \Models\Attributes::getList(0, 100, array("in_search"=>1));
-				$attributes_ids = array();
-				foreach ($attributes_list as $key => $value) {
-					$attributes_ids[] = $value["id"];
-				}
+				$attributes_ids = array_column(\Models\Attributes::getList(0, 100, ['in_search' => 1]), 'id');
 
 				if ( !empty($search) ) {
 					
 					$search = '"%'. $search .'%"';
-					$tSqlPart = "";
-					$searchArr = [];
-					if(count($attributes_ids) > 0){
-						$attr_id_filter = "";
-						foreach ($attributes_ids as $k=>$attr_id) {
-							if ( $attr_id ) {
-								$attr_id_filter .= ($k!= 0 ? "OR " : "")."attr_id = ".(int)$attr_id." ";
-							}
-						}
-						$tSqlPart = ' p.`id` IN (
+					$searchArr = ['p.id LIKE '. $search, 'p.name LIKE '. $search];
+					
+					if (!empty($attributes_ids)) {
+						$searchArr[] = ' p.`id` IN (
 							SELECT `product_id`
 							FROM `'. \Models\AttributesValues::$table_name .'` as av
 							WHERE 
-								'. $attr_id_filter .' AND (
+								av.attr_id IN ('. join(',', array_map('intval', $attributes_ids)) .') AND (
 									av.`val` LIKE '. $search .'  OR  av.`val_ua` LIKE '. $search .'  OR  av.`val_en` LIKE '. $search .' 
 								)
-							) 
-						';	
+						) ';
 					}
-
-					$searchArr[] = 'p.id 	 LIKE '.$search; 
-					$searchArr[] = 'p.name   LIKE '.$search;
 					
-					$sql_parts_array[] = $tSqlPart.(!empty($tSqlPart) ? " OR" : "").' ( '. join(' OR ', $searchArr) .' ) ';
+					$sql_parts_array[] = ' ( '. join(' OR ', $searchArr) .' ) ';
 					
 				}
 				
@@ -289,23 +236,12 @@ class Products extends _Base_
 				
 			}
 			
-			else if ( 1==2 && strpos($k, 'attr_') === 0 ) {
-				
-				$attr_id = (int)substr($k, 5);
-				$quoted = array_map([$db, 'escapeString'], $v);
-				$in = implode(',', array_map(fn($s) => "'$s'", $quoted));
-				$sql_parts_array[] = "EXISTS (
-					SELECT 1 FROM products_attribute_values pav
-					WHERE pav.product_id = p.id AND pav.attr_id = $attr_id AND pav.val IN ($in)
-				)";
-				
-			}
 			
 			else {
 				
 				if ( in_array($k, $db_cols) ) {
 					
-					$sql_parts_array[] = ' p.`'. $k ."` = '" . $v . "' ";
+					$sql_parts_array[] = 'p.'. static::filterSql($k, $v);
 					
 				}
 				
@@ -326,54 +262,6 @@ class Products extends _Base_
 	}
 
 
-
-    
-	
-	
-	
-
-
-	
-	
-    
-	
-
-	
-	
-	
-	
-	public static function getAttributeValues(int $id, $valKey='val') {
-		
-		global $SQL;
-		
-		$query = "
-			SELECT 
-				pav.attr_id as attr_id,
-				IF(pav.". $valKey ." IS NOT NULL AND pav.". $valKey ." != '', pav.". $valKey .", pav.val) as val
-			FROM `". self::$table_name ."` p
-			JOIN `". \Models\AttributesValues::$table_name ."` pav ON p.id = pav.product_id
-			WHERE 
-				p.id = ". $id ." 
-				AND (
-					(pav.". $valKey ." IS NOT NULL AND pav.". $valKey ." != '') OR 
-					(pav.val IS NOT NULL AND pav.val != '')
-				)
-			GROUP BY pav.attr_id, val
-			ORDER BY pav.attr_id, val
-		";
-
-		$res = $SQL->getAllResults($query);
-
-		// Extract values into a simple array
-		$attributeValues = [];
-		foreach ($res as $row) {
-			$attributeValues[$row['attr_id']][] = $row['val'];
-		}
-
-		return $attributeValues;
-	}
-
-	
 	public static function findProductsByNameAndAttributesSQL($name, $attributes = []) {
 	    global $SQL;
 
@@ -409,23 +297,6 @@ class Products extends _Base_
 
 	    return $SQL->getFirstResult($query);
 	}
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
+
+
 }

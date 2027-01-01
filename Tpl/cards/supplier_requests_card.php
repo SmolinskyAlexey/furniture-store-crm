@@ -92,7 +92,6 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                                 </div>
 
 
-
                             </div>
 
 
@@ -110,7 +109,6 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                                 ]);
                                 ?>
                             </div>
-
 
 
                             <div class="flex m-t-10 align-items-c two-columns">
@@ -139,7 +137,6 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                                     ]);
                                     ?>
                                 </div>
-
 
 
                             </div>
@@ -178,9 +175,6 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                             <?php endif; ?>
 
 
-
-
-
                             <!-- Комментарий -->
                             <div class="form-group">
                                 <div class="form-label">Комментарий</div>
@@ -198,7 +192,6 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
 
                         </div>
                         <!-- Дополнительные услуги -->
-
 
 
                         <div class="section mt-24">
@@ -266,7 +259,6 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                             </div>
 
 
-
                         </div>
 
                         <div class="section mt-24">
@@ -279,7 +271,7 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
 
                             for ($i = 1; $i <= $file_count; $i++) :
                             ?>
-                                <div class="row-aic supplier-request-file-input" style="margin-bottom: 8px;">
+                                <div class="row-aic supplier-request-file-input">
 
                                     <?php if ($is_new || empty($data['file' . $i])) : ?>
                                         <div class="input file-input">
@@ -307,17 +299,17 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                                         $fileName = basename($filePath);
                                     ?>
 
-                                        <div class="input file-input" style="margin-top: 4px;">
+                                        <div class="input file-input">
                                             <div>
-                                                <a href="<?php echo $filePath; ?>" download style="text-decoration: none;">
+                                                <a href="<?php echo $filePath; ?>" download>
                                                     <?php echo $emoji; ?> <?php echo htmlspecialchars($fileName); ?>
                                                 </a>
                                             </div>
                                         </div>
 
                                         <?php if (!$is_new && !empty($data['file' . $i])) : ?>
-                                            <div class="file-delete" style="margin-top: 4px;">
-                                                <input id="file_delete_<?php echo $i; ?>" type="checkbox" name="file<?php echo $i; ?>_delete" value="1" style="width: 22px;">
+                                            <div class="file-delete">
+                                                <input id="file_delete_<?php echo $i; ?>" type="checkbox" name="file<?php echo $i; ?>_delete" value="1">
                                                 <label for="file_delete_<?php echo $i; ?>">Удалить</label>
                                             </div>
                                         <?php endif; ?>
@@ -326,7 +318,6 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                                 </div>
                             <?php endfor; ?>
                         </div>
-
 
 
                     </div>
@@ -362,7 +353,7 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                                                 <td>
 
 
-                                                    <div class="product-card" style="margin-bottom: 10px;" data-id="<?php echo $product_id ?>">
+                                                    <div class="product-card" data-id="<?php echo $product_id ?>">
                                                         <input type="hidden" name="products[<?php echo $product_id; ?>][product_id]" value="<?php echo $product_id; ?>" />
 
                                                         <div class="product-image">
@@ -383,14 +374,14 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
 
                                                         <div class="product-info">
                                                             <div class="product-name"><?php echo htmlspecialchars($pr_row['name']); ?></div>
-                                                            <div class="product-attributes" style="display: flex; flex-direction: column;"><?php echo $attributesHTML; ?></div>
+                                                            <div class="product-attributes is-column"><?php echo $attributesHTML; ?></div>
                                                         </div>
 
                                                         <div class="product-card-right-container">
                                                             <div class="product-card-right-container-block">
 
-                                                                <div style="margin-right: 10px;" class="input-source-price">
-                                                                    <label class="product-label" style="display: block;">Цена закупки:</label>
+                                                                <div class="input-source-price">
+                                                                    <label class="product-label">Цена закупки:</label>
 
                                                                     <?php
                                                                     echo \Helpers\Html\Forms::getEditField([
@@ -414,7 +405,7 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                                                                             <!--
                                                                             <button type="button" class="quantity-btn" onclick="changeQuantity(<?php echo $product_id ?>, -1)" title="Уменьшить количество">−</button>
                                                                             -->
-                                                                            <label class="product-label" style="display: block;">Кол-во:</label>
+                                                                            <label class="product-label">Кол-во:</label>
                                                                             <?php
                                                                             echo \Helpers\Html\Forms::getEditField([
                                                                                 'type' => 'number',
@@ -456,11 +447,6 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
 
                                 </tbody>
                             </table>
-
-
-
-
-
 
 
                             <details class="quick-product">
@@ -512,7 +498,7 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                                             <?php endforeach; ?>
                                         </div>
                                         <div class="three-columns">
-                                            <div class="form-group width-100" style="display:none;">
+                                            <div class="form-group hidden">
                                                 <div class="form-label">Производитель</div>
                                                 <?php
                                                 echo \Helpers\Html\Forms::getEditField([
@@ -571,7 +557,7 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                                     </button>
                                 </div>
                                 <div></div>
-                                <div class="order-summ-block" style="display: block;">
+                                <div class="order-summ-block">
                                     <span>Сумма заказа:</span>
                                     <?php
                                     // Заявки, созданные из заказа, сохраняются без итога — считаем его по позициям и услугам, как при сохранении
@@ -600,7 +586,7 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                             <div class="two-columns second-col-large">
                                 <div class="payment-summary">
                                     <div class="three-columns">
-                                        <div class="payment-item" style="display:none;">
+                                        <div class="payment-item hidden">
                                             <span class="flex-shrink">Сумма заказа:</span>
                                             <?php
                                             echo \Helpers\Html\Forms::getEditField([
@@ -677,8 +663,6 @@ $isEditable = isset($data["deleted_at"]) ? empty($data["deleted_at"]) : true;
                     </div>
                 </div>
             </div>
-
-
 
 
             <div class="modal-footer row aic jcsb">

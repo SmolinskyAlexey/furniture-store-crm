@@ -17,7 +17,7 @@ global $AUTH_USER;
             (движений: <?= (int)($data['movement_count'] ?? 0) ?>)
         </small>
         <!-- Главные итоги за период -->
-        <div class="row g-3 mb-4 three-columns" style="width: 100%">
+        <div class="row g-3 mb-4 three-columns">
             <div class="col-md-4 col-sm-6">
                 <div class="card border shadow-sm h-100 bg-success-subtle">
                     <div class="card-body text-center">
@@ -57,7 +57,6 @@ global $AUTH_USER;
             </div>
         <?php else: ?>
 
-            
 
             <!-- Детализация по способам оплаты -->
             <?php if (!empty($data['payment_methods'])): ?>

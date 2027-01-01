@@ -1,14 +1,11 @@
 window.SupplierRequestsTemplates = class {
 
 
-
     static renderSupplierRequests (supplierRequests = []) {
-
 
 
         return supplierRequests.map(sRequest =>{
 
-            const escapeHtml = value => String(value ?? '').replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
             const orderInfoLines = String(sRequest.order_html_info || '').replace(/<br\s*\/?>/gi, '\n').split('\n');
             const orderInfoMatch = (orderInfoLines.shift() || '').match(/^(№\s*\d+)(.*)$/);
             const orderLabel = orderInfoMatch ? orderInfoMatch[1] : '';
@@ -24,10 +21,10 @@ window.SupplierRequestsTemplates = class {
                     <div class="actions-wrapper">
                         <button class="btn btn-icon btn-secondary" onclick="window.showUniversalModal('supplier_requests',${sRequest.id})" title="Редактировать">✏️</button>
                     </div>
-                    ${sRequest.created_at ? `<div>${escapeHtml(sRequest.created_at)}</div>` : ''}
+                    ${sRequest.created_at ? `<div>${ui.esc(sRequest.created_at)}</div>` : ''}
                 </td>
 
-                <td>${Number(sRequest.order_id) > 0 ? `<a href="#" class="row-link" style="color:#2563eb;font-weight:700" title="Просмотр заказа" onclick="event.preventDefault();event.stopPropagation();window.showUniversalModal('orders',${Number(sRequest.order_id)})">${escapeHtml(orderLabel || `№ ${Number(sRequest.order_id)}`)}</a>${orderMeta ? `<div>${escapeHtml(orderMeta)}</div>` : ''}${orderInfoLines.filter(line => line.trim()).map(line => `<div>${escapeHtml(line.trim())}</div>`).join('')}` : '—'}</td>
+                <td>${Number(sRequest.order_id) > 0 ? `<a href="#" class="row-link" title="Просмотр заказа" onclick="event.preventDefault();event.stopPropagation();window.showUniversalModal('orders',${Number(sRequest.order_id)})">${ui.esc(orderLabel || `№ ${Number(sRequest.order_id)}`)}</a>${orderMeta ? `<div>${ui.esc(orderMeta)}</div>` : ''}${orderInfoLines.filter(line => line.trim()).map(line => `<div>${ui.esc(line.trim())}</div>`).join('')}` : '—'}</td>
 
                 <td>${sRequest.manager_id}<br>\n${sRequest.warehouse_dest_id}</td>
 
@@ -79,13 +76,10 @@ window.SupplierRequestsTemplates = class {
             `
 
 
-
         }).join("");
 
 
-
     };
-
 
 
 };

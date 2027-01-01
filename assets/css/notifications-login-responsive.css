@@ -36,7 +36,6 @@
 }
 
 
-
 /* Авторизация */
 .request_entity-login .main-content {
     margin-left: 0 !important;
@@ -46,6 +45,48 @@
 
 .request_entity-login .content-area {
     padding: 0 !important;
+}
+
+.login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.login-form {
+    width: 100%;
+    max-width: 360px;
+    padding: 30px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.login-form h2 {
+    margin-bottom: 25px;
+    color: #667eea;
+    text-align: center;
+}
+
+.login-form label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+.login-form .input-field + label {
+    margin-top: 15px;
+}
+
+.login-form .big-button {
+    margin-top: 20px;
+}
+
+.login-form #errorBox {
+    margin-top: 15px;
+    color: #f44336;
+    text-align: center;
 }
 
 .request_entity-login .input-field {

@@ -262,4 +262,3 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // === Глобальная функция для ручного вызова (если нужно) ===
 window.initAutocomplete = initAutocomplete;
-window.initAllAutocompletes = initAllExisting;

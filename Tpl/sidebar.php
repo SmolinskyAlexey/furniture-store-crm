@@ -1,14 +1,12 @@
 <?php
 
 
-
 // Инициализация переменных
 $current_shift_id = \Models\Shifts::getCurrentShiftId( \System\Auth::$auth_user['id'] );
 // Получаем URI и чистим его для сравнения
 $current_url = trim($_SERVER['REQUEST_URI'],"\n\r\t\v\x00\/");
  
 $isWarehouseOrRootAdmin = ( !empty(\System\Auth::$auth_user["isWarehouseAdmin"]) || !empty(\System\Auth::$auth_user["isRootAdmin"]) );
-
 
 
 // 1. Конфигурация меню
@@ -69,8 +67,6 @@ $menu_config = [
     ],
 
 
-
-
     // --- Блок "Warehouse Admin" ---
     [
         'type' => 'block_title',
@@ -86,10 +82,8 @@ $menu_config = [
         'condition' => $isWarehouseOrRootAdmin,
         'class' => 'admin-block-menu-item'
     ],
-	
-	
-	
-	
+
+
     // ... (Остальные пункты блока 'Warehouse Admin': refunds, write_offs, stock_transfers, contractors, categories, attributes)
     [
         'url' => '/refunds/',
@@ -141,8 +135,6 @@ $menu_config = [
     ],
 
 
-
-
     // --- Блок "Root Admin" ---
     [
         'type' => 'block_title',
@@ -158,10 +150,8 @@ $menu_config = [
         'condition' => !empty(\System\Auth::$auth_user["isRootAdmin"]),
         'class' => 'admin-block-menu-item'
     ],
-	
-	
-	
-	
+
+
     // ... (Остальные пункты блока 'Root Admin': reports, warehouses, services, users, team_users)
     [
         'url' => '/reports/',
@@ -221,8 +211,6 @@ $menu_config = [
     ],
 
 
-
-
     // --- Блок "Developer" ---
     [
         'type' => 'block_title',
@@ -265,7 +253,6 @@ $menu_config = [
 ];
 
 
-
 // 2. Генерация HTML + Вывод всего сайдбара
 echo '	
     <div class="sidebar">
@@ -299,24 +286,8 @@ echo '
     </div>
     <button type="button" class="mobile-menu-btn" aria-label="Меню" onclick="document.body.classList.toggle(\'menu-open\')"><i class="fas fa-bars"></i></button>
     <div class="mobile-menu-backdrop" onclick="document.body.classList.remove(\'menu-open\')"></div>
-    <script>
-    // Свёрнутое меню (компьютер): значки с подсказками; выбор помнится в этом браузере
-    window.toggleSidebarCollapsed = function (force) {
-        var on = typeof force === "boolean" ? force : !document.body.classList.contains("sidebar-collapsed");
-        document.body.classList.toggle("sidebar-collapsed", on);
-        document.querySelectorAll(".sidebar .menu-item, .sidebar .admin-block-menu-item").forEach(function (a) {
-            var t = a.querySelector(".menu-text");
-            if (on && t) a.title = t.textContent.trim(); else a.removeAttribute("title");
-        });
-        var b = document.querySelector(".sidebar-collapse-btn .menu-text");
-        if (b) b.textContent = on ? "Развернуть меню" : "Свернуть меню";
-        if (typeof force !== "boolean") { try { localStorage.setItem("sidebarCollapsed", on ? "1" : "0"); } catch (e) {} }
-    };
-    try { if (localStorage.getItem("sidebarCollapsed") === "1") window.toggleSidebarCollapsed(true); } catch (e) {}
-    </script>
+    <script>try { if (localStorage.getItem("sidebarCollapsed") === "1") document.body.classList.add("sidebar-collapsed"); } catch (e) {}</script>
 ';
-
-
 
 
 function render_menu($menu_config, string $current_url): string {
@@ -396,27 +367,5 @@ function render_menu($menu_config, string $current_url): string {
 	return join("\n", $html);
 	
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 

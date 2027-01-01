@@ -34,10 +34,8 @@ else {
 
             <div class="modal-body">
 
-                <div id="alert_danger_add" class="alert alert-danger" role="alert" style="display: none;"></div>
 
                 <div class="tabs">
-
 
 
 					<div id="tab1" class="tabs__content active d-block">
@@ -138,7 +136,6 @@ else {
             </div>
 
 
-
             <div class="modal-footer row aic jcsb">
 
             </div>
@@ -147,12 +144,5 @@ else {
         </form>
     </div>
 </div>
-
-
-
-
-
-
-
 
 

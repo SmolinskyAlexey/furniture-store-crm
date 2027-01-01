@@ -21,7 +21,6 @@ else {
 ?>
 
 
-
 <div class="modal fade" id="<?php echo $modal_id; ?>" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <form id="add_item" class="modal-content">
@@ -36,10 +35,8 @@ else {
 
             <div class="modal-body">
 
-                <div id="alert_danger_add" class="alert alert-danger" role="alert" style="display: none;"></div>
 
                 <div class="tabs">
-
 
 
                     <div id="tab1" class="tabs__content active d-block">
@@ -163,7 +160,6 @@ else {
             </div>
 
 
-
             <div class="modal-footer row aic jcsb">
                 <?php
                 echo ($is_new) ? '<button type="reset" class="btn btn-primary">Очистить</button>' : '<button type="button" id="delete_button" class="btn btn-danger" onclick="window.universalHandleObjectDelete(\'team_users\','.$data['id'].')">Удалить</button>';
@@ -181,6 +177,5 @@ else {
         </form>
     </div>
 </div>
-
 
 

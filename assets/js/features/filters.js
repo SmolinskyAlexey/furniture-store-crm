@@ -47,8 +47,6 @@ function resetFilters() {
         dateInput.value = '';
         dateInput.dispatchEvent(new Event('change', { bubbles: true }));
     });
-
-    updateProductListForSelectModal();
 }
 updateActiveFilters();
 

@@ -21,8 +21,6 @@ $isEditable = true;
 ?>
 
 
-
-
 <div class="modal fade" id="<?php echo $modal_id; ?>" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <form id="stock_transfers_card" class="shift-modal modal-content">
@@ -39,8 +37,6 @@ $isEditable = true;
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-
-
 
 
             <div class="modal-body">
@@ -123,7 +119,7 @@ $isEditable = true;
 
                         <div class="payment-summary">
                             <div class="payment-item">
-                                <span class="flex-shrink" style="width: 150px;">Сумма заказа:</span>
+                                <span class="flex-shrink">Сумма заказа:</span>
                                 <?php
                                 echo \Helpers\Html\Forms::getEditField([
                                     'type' => 'number',
@@ -137,7 +133,7 @@ $isEditable = true;
                             </div>
 
                             <div class="payment-item">
-                                <span class="flex-shrink" style="width: 150px;">Предоплата:</span>
+                                <span class="flex-shrink">Предоплата:</span>
 
                                 <?php
                                 echo \Helpers\Html\Forms::getEditField([
@@ -150,7 +146,7 @@ $isEditable = true;
 
                             </div>
                             <div class="payment-item">
-                                <span class="flex-shrink" style="width: 150px;">Доплата при получении:</span>
+                                <span class="flex-shrink">Доплата при получении:</span>
 
                                 <?php
                                 echo \Helpers\Html\Forms::getEditField([
@@ -163,7 +159,7 @@ $isEditable = true;
 
                             </div>
                             <div class="payment-item">
-                                <span class="flex-shrink" style="width: 150px;">Долг:</span>
+                                <span class="flex-shrink">Долг:</span>
 
 
                                 <?php
@@ -358,7 +354,7 @@ $isEditable = true;
                                                 ?>
 
 
-                                                <div class="product-card" style="margin-bottom: 10px;" data-id="<?php echo $pr_row['product_id'] ?>">
+                                                <div class="product-card" data-id="<?php echo $pr_row['product_id'] ?>">
 
                                                     <input type="hidden" name="products[<?php echo $order_item_id; ?>][order_item_id]" value="<?php echo $order_item_id; ?>" />
                                                     <input type="hidden" name="products[<?php echo $order_item_id; ?>][product_id]" value="<?php echo ($pr_row['product_id']    ?? '0'); ?>" />
@@ -420,11 +416,8 @@ $isEditable = true;
                                 ?>
 
 
-
-
                             </tbody>
                         </table>
-
 
 
                         <button type="button" class="add-product-btn" onclick="window.showProductSelectModal()">
@@ -438,9 +431,6 @@ $isEditable = true;
             </div>
 
 
-
-
-
             <div class="modal-footer row aic jcsb">
 
                 <?php
@@ -451,7 +441,7 @@ $isEditable = true;
                 ?>
 
                 <?php if (!$is_new): ?>
-                    <div style="display: flex; gap: 12px;">
+                    <div>
                     <?php endif; ?>
 
                     <?php
@@ -483,7 +473,6 @@ $isEditable = true;
                 ?>
 
             </div>
-
 
 
         </form>

@@ -1,9 +1,12 @@
-/** Shared list lifecycle. Domain filters and row templates remain in each page. */
+/**
+ * Shared list lifecycle. A page gives: rootId, pageKey, cacheKey, section, rows(data) -> html of the table rows and, when needed,
+ * table (class of the table), perPage, filters ({selector: filter key}) and tabs (filter key of the .filter-tab buttons).
+ */
 class CRMListPage {
     constructor(config) {
         this.listConfig = config;
         this.isLoading = false;
-        this.cardsPerPage = 20;
+        this.cardsPerPage = config.perPage || 20;
         this[config.pageKey] = 1;
         this.state = {};
         this.cache = { filter: {} };
@@ -32,7 +35,8 @@ class CRMListPage {
     }
 
     loadPage() {
-        return window.queries[this.listConfig.query](
+        return CRMFrontend.api.list(
+            this.listConfig.section,
             (this.currentPage - 1) * this.cardsPerPage,
             this.cardsPerPage,
             this.cache.filter
@@ -50,7 +54,7 @@ class CRMListPage {
                 throw new Error(data?.error || 'Ошибка загрузки данных');
             }
             this.cache[this.listConfig.cacheKey] = data;
-            this[this.listConfig.mount](data);
+            this.mountRows(this.listConfig.rows(data));
             return true;
         } catch (error) {
             if (request === this._requestNumber) this.showError(error.message || 'Ошибка загрузки данных');
@@ -68,7 +72,30 @@ class CRMListPage {
         CRMFrontend.ui.error(message);
     }
 
-    initializeFilters() {}
+    mountRows(html) {
+        this.root.querySelector(`.${this.listConfig.table || 'default-table'} tbody`).innerHTML = html;
+        this.updatePagination();
+    }
+
+    /** A changed filter starts the list from the first page */
+    initializeFilters() {
+        const { filters = {}, tabs: tabsKey } = this.listConfig;
+        const apply = (key, value) => {
+            this.cache.filter[key] = value;
+            this.currentPage = 1;
+            this.preloadData();
+        };
+        Object.entries(filters).forEach(([selector, key]) => {
+            const field = document.querySelector(selector);
+            field?.addEventListener('change', () => apply(key, field.type === 'checkbox' ? field.checked : field.value));
+        });
+        if (!tabsKey) return;
+        const tabs = document.querySelectorAll('.filter-tab');
+        tabs.forEach(tab => tab.addEventListener('click', () => {
+            tabs.forEach(item => item.classList.toggle('active', item === tab));
+            apply(tabsKey, tab.getAttribute('data-category'));
+        }));
+    }
 
     setSearch(value) {
         this.cache.filter.search = value;

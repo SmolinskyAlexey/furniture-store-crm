@@ -3,7 +3,6 @@
 namespace Controllers\RootAdminBlock;
 
 use Helpers\DbMigrations;
-use System\Core;
 
 /**
  * Root-only page: which db/migrations files are applied, pending or failed.
@@ -14,6 +13,15 @@ class DbChangesLog extends \Controllers\_Base_
 {
 	public static $tableSettingsKey = 'db_changes_log';
 
+	protected const PAGE_ID = 'db-changes-log-page';
+
+	protected const COLUMNS = [
+		'name'          => 'name',
+		'status'        => 'status',
+		'executed_at'   => 'date',
+		'error_message' => 'comment',
+	];
+
 	public function __construct()
 	{
 		if ( empty(\System\Auth::$auth_user["isRootAdmin"]) ) {
@@ -21,25 +29,18 @@ class DbChangesLog extends \Controllers\_Base_
 		}
 	}
 
-	public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-	{
-		$table_head = array();
-		$table_head['name']          = array('name' => 'name',    'column_td' => 'name');
-		$table_head['status']        = array('name' => 'status',  'column_td' => 'status');
-		$table_head['executed_at']   = array('name' => 'date',    'column_td' => 'executed_at');
-		$table_head['error_message'] = array('name' => 'comment', 'column_td' => 'error_message');
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-	}
 
-	public function list(): void
+	public function getDataForTemplate_List(): array
 	{
 		global $SQL;
-		Core::$template_obj->loadTemplate('_default_', [
-			'page-id'    => 'db-changes-log-page',
-			'table_head' => self::getTableHead(),
-			'tbody_html' => self::rowsHtml(array_reverse(DbMigrations::status($SQL, PATH . '/db/migrations'))),
-		]);
-		Core::$template_obj->showHtml();
+		$rows = array_reverse(DbMigrations::status($SQL, PATH . '/db/migrations'));
+		return ['tbody_html' => self::rowsHtml($rows)] + parent::getDataForTemplate_List();
+	}
+
+	/** Поиска и фильтров здесь нет */
+	public static function getFilters(): string
+	{
+		return self::getFiltersHtml();
 	}
 
 	public static function rowsHtml(array $rows): string

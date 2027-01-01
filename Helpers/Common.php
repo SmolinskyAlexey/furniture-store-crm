@@ -4,9 +4,6 @@ namespace Helpers;
 
 class Common
 {
-    
-	
-	
 
 
 	public static function getManufacturersOptions($value = '')
@@ -130,25 +127,6 @@ class Common
 	}
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-	public static function getArrayWithIDs($arr, $separator=',')
-	{
-		return filter_valuesToInt($arr, $separator, FALSE); //  щоб враховувати нуль додали FALSE
-	}
-
-
-
 	// Заголовок карточки: «Новый товар» или «Товар #871», ниже серой строкой дата создания; удалённая запись — красной меткой.
 	public static function getCardHeader($type = 'Заказ', $data = array(), $is_new = 0, $isEditable = 1){
 		$newTitles = [
@@ -178,11 +156,7 @@ class Common
 		}
 		return $str;
 	}
-	
-	
-	
-	
-	
+
 
 	#################################################################################
     public static function getSourceDocumentMeta(string $sourceType): array
@@ -299,45 +273,6 @@ class Common
 		
 		return $previewImage;
 	}
-
-	
-	
-
-
-
-	
-
-
-
-    
-	
-	
-	
-	
-	
-	
-	
-	
-
-
-
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-
-
 
 
 }

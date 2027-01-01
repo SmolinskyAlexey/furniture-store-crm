@@ -24,18 +24,8 @@ class Orders extends _Base_ {
 		'comment', 
 		'comment_for_client',
 	];
-	
-	
-	
-	public static function getWarehouseIdByOrderId(int $order_id){
-		global $SQL;
-		$query = "SELECT shifts.warehouse_id 
-					FROM orders 
-					LEFT JOIN shifts ON shifts.id = orders.shift_id 
-					WHERE orders.id = $order_id";
-		return $SQL->getFirstResult($query)["warehouse_id"] ?? null;
-	}
-	
+
+
 	public static function getWhereSqlParts(array $filters = []): string {
 		
 		$db_cols = self::getCurrentColumnsNames();
@@ -59,11 +49,7 @@ class Orders extends _Base_ {
 				    
 					
 					//----------------------------
-					$attributes_list = \Models\Attributes::getList(0, 100, array("in_search"=>1));
-					$attributes_ids = array();
-					foreach ($attributes_list as $key => $value) {
-						$attributes_ids[] = $value["id"];
-					}
+				$attributes_ids = array_column(\Models\Attributes::getList(0, 100, ['in_search' => 1]), 'id');
 				    
 					
 					//----------------------------
@@ -109,10 +95,8 @@ class Orders extends _Base_ {
 					        )
 					    )";
 					}
-					
-					
-					
-					
+
+
 					//----------------------------
 				    $searchArr = [$tSqlPart];
 					foreach (static::SEARCH_KEYS as $k) {
@@ -123,9 +107,8 @@ class Orders extends _Base_ {
 					unSet($searchArr);
 					unSet($search);
 					unSet($filters['search']);
-					
-					
-					
+
+
 					// TODO - поиск по полям клиента
 					//----------------------------
 					
@@ -149,51 +132,16 @@ class Orders extends _Base_ {
 				if (!empty($v) && $v !== "false") $sql_parts_array[] = "orders.total_amount_debt > 0";
 			}
 			else if ($k == "created_at"){
-				$sql_parts_array[] = "DATE(orders.created_at) = '$v'";
+				$sql_parts_array[] = "DATE(orders.created_at) = '". static::sqlValue($v) ."'";
 			}
 			else if ($k == "warehouse_id"){
 			    $sql_parts_array[] = \Helpers\Reports::orderWarehouseCondition('orders', $v);
 			}
-			else {
-				
-				if ( in_array($k, $db_cols) ) {
-					foreach ($filters as $field => $value) {
-
-						if (is_array($value) && isset($value['operator'], $value['value'])) {
-							
-							$operator = strtoupper($value['operator']);
-							$val = $value['value'];
-
-							switch ($operator) {
-								case 'IN':
-									$val = is_array($val) ? '(' . implode(',', array_map(fn($v) => "'$v'", $val)) . ')' : $val;
-									$sql_parts_array[] = "`$field` $operator $val";
-									break;
-
-								case 'LIKE':
-								case '=':
-									$sql_parts_array[] = "`$field` $operator '$val'";
-									break;
-
-								default:
-									throw new \Exception("Unsupported operator: $operator");
-							}
-						}
-						else {
-							
-							if (in_array($field, $db_cols)) {
-								$sql_parts_array[] = "`$field` = '$value'";
-							}
-							
-						}
-						
-					}
-				}
-				
+			else if (in_array($k, $db_cols)) {
+				$sql_parts_array[] = static::filterSql($k, $v);
 			}
 			
 		}
-		
 		
 		
 		//------------------------
@@ -205,11 +153,6 @@ class Orders extends _Base_ {
 		return $sql_where;
 		
 	}
-	
-	
-	
-	
-	
-	
-	
+
+
 }

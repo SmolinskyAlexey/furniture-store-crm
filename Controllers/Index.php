@@ -20,9 +20,8 @@ class Index extends _Base_ {
 			
 			// -------------
 			$data = [];
-			
-			
-			
+
+
 			// -------------
 			\System\Core::$template_obj->loadTemplate('index', $data);
 			\System\Core::$template_obj->showHtml();
@@ -33,32 +32,6 @@ class Index extends _Base_ {
 		
 		
 	}
-	
-	
-	
-	
-	public function ajax(): void {
-		
-		if (!isset($_POST['action'])) {
-			\System\Core::exit('error _POST action');
-		}
-		
-		
-		
-    }
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
+
+
 }

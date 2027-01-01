@@ -44,11 +44,9 @@ window.chooseOrderClient = (result) => new Promise(resolve => {
     overlay.className = 'order-client-choice';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:var(--c-overlay, rgba(16,24,40,.45));';
     const box = document.createElement('div');
-    box.style.cssText = 'width:calc(100% - 32px);max-width:480px;max-height:80vh;overflow:auto;padding:20px;border-radius:var(--radius-lg, 12px);background:var(--c-surface, #fff);color:var(--c-text, #1c2230);box-shadow:var(--shadow-lg, none);';
+    box.className = 'order-client-choice__box';
     const text = document.createElement('p');
-    text.style.cssText = 'margin:0 0 12px;';
     text.textContent = result.error || 'Выберите карточку клиента';
     box.appendChild(text);
     const done = (value) => {
@@ -59,7 +57,6 @@ window.chooseOrderClient = (result) => new Promise(resolve => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'btn ' + className;
-        button.style.cssText = 'display:block;width:100%;margin-top:8px;text-align:left;white-space:normal;';
         button.textContent = label;
         button.addEventListener('click', () => done(value));
         box.appendChild(button);
@@ -175,8 +172,6 @@ window.universalHandleObjectCreateOrUpdate = async (objectType, objectId, event)
 };
 
 
-
-
 // быстрое добавление товара из заказа
 window.createCatalogProductFast = async (event, add_act = 'add') => {
 
@@ -254,7 +249,6 @@ window.createCatalogProductFast = async (event, add_act = 'add') => {
     formData.set('action', add_act);
 
 
-
     try {
         const response = await fetch('/ajax/catalog/', {
             method: 'POST',
@@ -271,8 +265,8 @@ window.createCatalogProductFast = async (event, add_act = 'add') => {
         if (result.images && result.images.length > 0) {
             url_img = result.images.map(image => {
                 // Используем preview если есть, иначе full
-                return imageUrl = image.preview || image.full || '';
-            }).join('');
+                return image.preview || image.full || '';
+            }).join(';');
         }
 
         selectProductFromPopup(result.id, (is_price ? result.price_last : result.source_price_last), result.name, url_img, formData.get('supplier_id'), formData.get('new_prod_warehouse_id'), (result.source_price_last ? result.source_price_last : null) );

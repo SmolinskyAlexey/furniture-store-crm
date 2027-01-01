@@ -128,17 +128,3 @@ $scopeText = match ($access['role']) {
 		<?php endif; ?>
 	</section>
 </div>
-<script>
-document.querySelectorAll('.ai-copy').forEach(function (button) {
-	button.addEventListener('click', function () {
-		var text = button.getAttribute('data-copy');
-		var label = button.querySelector('span');
-		var done = function () { label.textContent = 'Скопировано'; setTimeout(function () { label.textContent = 'Копировать'; }, 2000); };
-		if (navigator.clipboard && window.isSecureContext) {
-			navigator.clipboard.writeText(text).then(done, function () { window.prompt('Скопируйте адрес:', text); });
-		} else {
-			window.prompt('Скопируйте адрес:', text);
-		}
-	});
-});
-</script>

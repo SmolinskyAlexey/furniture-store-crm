@@ -8,6 +8,20 @@ class Shifts extends _Base_ {
 	public static $tableTitle       = 'Shifts';
 
     protected const MODEL_CLASS = \Models\Shifts::class;
+	protected const PAGE_ID = 'shifts-page';
+
+	protected const COLUMNS = [
+		'id'            => 'id',
+		'warehouse_id'  => 'warehouse',
+		'closed_at'     => 'closed_at',
+		'start_cash'    => 'start_cash',
+		'end_cash'      => 'end_cash',
+		'start_comment' => 'start_comment',
+		'end_comment'   => 'end_comment',
+		'created_at'    => 'created_at',
+		'updated_at'    => 'updated_at',
+		'actions'       => 'actions',
+	];
 
 	public static function getFilters(){
 		//category, warehouse_id, search
@@ -19,67 +33,7 @@ class Shifts extends _Base_ {
 		return self::getFiltersHtml( $filters );
 	}
 
-    public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-	{
-		
-		$table_head = array();
 
-		$table_head['id'] = array(
-			'name' => 'id',
-			'column_td' => 'id'
-		);
-		$table_head['warehouse_id'] = array(
-			'name' => 'warehouse',
-			'column_td' => 'warehouse_id'
-		);
-		$table_head['closed_at'] = array(
-			'name' => 'closed_at',
-			'column_td' => 'closed_at'
-		);
-		$table_head['start_cash'] = array(
-			'name' => 'start_cash',
-			'column_td' => 'start_cash'
-		);
-		$table_head['end_cash'] = array(
-			'name' => 'end_cash',
-			'column_td' => 'end_cash'
-		);
-
-		$table_head['start_comment'] = array(
-			'name' => 'start_comment',
-			'column_td' => 'start_comment'
-		);
-		$table_head['end_comment'] = array(
-			'name' => 'end_comment',
-			'column_td' => 'end_comment'
-		);
-		$table_head['created_at'] = array(
-			'name' => 'created_at',
-			'column_td' => 'created_at'
-		);
-		$table_head['updated_at'] = array(
-			'name' => 'updated_at',
-			'column_td' => 'updated_at'
-		);
-		$table_head['actions'] = array(
-			'name' => 'actions',
-			'column_td' => 'actions'
-		);
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-		
-	}
-
-	public function list(): void {
-
-		$data = self::getDataForTemplate_List();
-		$data['is_big_popup'] = true;
-		$data['page-id'] = 'shifts-page';
-
-
-		Core::$template_obj->loadTemplate('_default_', $data);
-		Core::$template_obj->showHtml();
-
-	}
     public function ajax(): void {
 
 		
@@ -120,8 +74,6 @@ class Shifts extends _Base_ {
 			} 
 
 
-
-
 			\System\Response::okJSON([
 				'list'      => $list,
 				'total_num' => \Models\Shifts::getNumRecords($_POST),
@@ -153,7 +105,6 @@ class Shifts extends _Base_ {
 
 		}
 		else if ($_POST['action'] == 'add') {
-
 
 
 			$data = $_POST;
@@ -409,15 +360,13 @@ class Shifts extends _Base_ {
 			$data["cash"] = \Models\Shifts::getCurrentTimeCash( $data["id"] );
 			$data["cash_movements"] = \Models\Shifts::getCashMovements( $data["id"] );
 			$data["cash_movements_pay_method"] = \Models\Shifts::getCashMovementsByPaymentMethod( $data["id"] );
-			
-			
-			
+
+
 			echo \System\Core::$template_obj->loadTemplatePart("/cards/".static::$tableSettingsKey.'_card', $data);  
 			\System\Core::exit();
 			
 	    }
 		else if ($_POST['action'] == 'close') {
-
 
 
 			$data = $_POST;
@@ -524,7 +473,6 @@ class Shifts extends _Base_ {
 			}
 
 
-
 			// Получаем ID текущей смены
 			//=============================================
 			$warehouse_id       = \System\Auth::$auth_user['warehouse_id'];
@@ -582,18 +530,4 @@ class Shifts extends _Base_ {
 	}
 
 
-
-
-
-
-
-
-		
-		
-		
-		
-		
-		
-	
-	
 }

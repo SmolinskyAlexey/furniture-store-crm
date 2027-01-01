@@ -21,7 +21,6 @@ else {
 ?>
 
 
-
 <div class="modal fade" id="<?php echo $modal_id; ?>" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <form id="add_item" class="modal-content">
@@ -36,10 +35,8 @@ else {
 
             <div class="modal-body">
 
-                <div id="alert_danger_add" class="alert alert-danger" role="alert" style="display: none;"></div>
 
                 <div class="tabs">
-
 
 
                     <div id="tab1" class="tabs__content active d-block">
@@ -83,7 +80,7 @@ else {
                                                                 ?>
 
 
-                                                                <div class="product-card" style="margin-bottom: 10px;" data-id="<?php echo $pr_row['product_id'] ?>">
+                                                                <div class="product-card" data-id="<?php echo $pr_row['product_id'] ?>">
 
                                                                     <input type="hidden" name="products[<?php echo $order_item_id; ?>][order_item_id]" value="<?php echo $order_item_id; ?>" />
                                                                     <input type="hidden" name="products[<?php echo $order_item_id; ?>][product_id]" value="<?php echo ($pr_row['product_id']    ?? '0'); ?>" />
@@ -125,8 +122,6 @@ else {
                                                 <?php 
                                                 endif;
                                             ?>
-
-
 
 
                                         </tbody>
@@ -203,7 +198,6 @@ else {
             </div>
 
 
-
             <div class="modal-footer row aic jcsb">
                 <?php
                 echo ($is_new) ? '<button type="reset" class="btn btn-primary">Очистить</button>' : '<button type="button" id="delete_button" class="btn btn-danger" onclick="window.universalHandleObjectDelete(\'write_offs\','.$data['id'].')">Удалить</button>';
@@ -221,6 +215,5 @@ else {
         </form>
     </div>
 </div>
-
 
 

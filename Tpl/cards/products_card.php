@@ -44,9 +44,6 @@ if( isset($data['deleted_at']) && !empty($data['deleted_at']) ){
 			<div class="modal-body">
 
 
-				<div id="alert_danger_add" class="alert alert-danger" role="alert" style="display: none;"></div>
-
-
 				<div class="tabs">
 
 
@@ -72,10 +69,8 @@ if( isset($data['deleted_at']) && !empty($data['deleted_at']) ){
 									</div>
 
 
-
-
 									<div class="modal-row">
-										<div class="column" style="display: none;">
+										<div class="column hidden">
 
 											<div class="select">
 												<select name="manufacturer_id" class="form-control" data-placeholder="Производитель">
@@ -96,18 +91,12 @@ if( isset($data['deleted_at']) && !empty($data['deleted_at']) ){
 									</div>
 
 
-
-
-
-									<div class="column" style="display: none;"> 
+									<div class="column hidden"> 
 										<div class="input has-value">
 											<input type="text" name="sku" <?php echo (empty($AUTH_USER['autogen_sku']) ? "required" : ""); ?> value="<?php echo ($data['sku'] ?? ''); ?>" />
 											<label class="input__placeholder">Наш артикул</label>
 										</div>
 									</div>
-
-
-
 
 
 									<div class="modal-row  ">
@@ -119,10 +108,6 @@ if( isset($data['deleted_at']) && !empty($data['deleted_at']) ){
 
 								</fieldset>
 							</div>
-
-
-
-
 
 
 							<div class="column">
@@ -243,9 +228,6 @@ if( isset($data['deleted_at']) && !empty($data['deleted_at']) ){
 									<?php } ?>
 
 
-
-
-
 									<?php
 									//-------------------------------------------
 
@@ -287,12 +269,6 @@ if( isset($data['deleted_at']) && !empty($data['deleted_at']) ){
 							</div>
 
 
-
-
-
-
-
-
 							<div class="column file__items">
 
 								<fieldset class="product-card-fieldset">
@@ -324,7 +300,6 @@ if( isset($data['deleted_at']) && !empty($data['deleted_at']) ){
 									</div>
 
 
-
 								</fieldset>
 								
 								<fieldset class="product-card-fieldset">
@@ -353,7 +328,7 @@ if( isset($data['deleted_at']) && !empty($data['deleted_at']) ){
                                                         $sourceLink = \Helpers\Common::getSourceDocumentLink($move['source_type'], $move['source_id']);
 								                ?>
 								                    <tr>
-								                        <td class="text-muted" style="font-size: 0.9em;">
+								                        <td class="text-muted">
 								                            <?php echo date('d.m.Y H:i', strtotime($move['created_at'])); ?>
 								                        </td>
                                                         <td><?php echo $sourceLink; ?></td>
@@ -381,24 +356,12 @@ if( isset($data['deleted_at']) && !empty($data['deleted_at']) ){
 						</div>
 
 
-
-
-						
-
-
-
-
 					</div>
-
-
-
-
 
 
 				</div>
 
 			</div>
-
 
 
 			<div class="modal-footer row aic jcsb">

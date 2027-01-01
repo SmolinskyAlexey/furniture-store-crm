@@ -37,7 +37,6 @@ else {
 
             <div class="modal-body">
 
-                <div id="alert_danger_add" class="alert alert-danger" role="alert" style="display: none;"></div>
 
                 <div class="tabs">
 
@@ -106,7 +105,6 @@ else {
                 </div>
 
             </div>
-
 
 
             <div class="modal-footer row aic jcsb">

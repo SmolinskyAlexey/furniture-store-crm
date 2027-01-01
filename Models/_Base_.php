@@ -28,22 +28,15 @@ class _Base_ {
     public const DATE_KEYS = [];
     public const DATETIME_KEYS = [];
     public const STRING_KEYS = [];
+    /** Колонки с датой и временем, которые фильтруются по дню */
+    public const DAY_FILTER_KEYS = [];
     public const TEXT_KEYS = [];
     public const ENUM_KEYS = [];
 	
     public const SEARCH_KEYS = [];
-	
-	
-	
-	
-	
+
+
 	//------------------------------
-	public static function shortClassName() {
-		return basename(static::fullClassName());
-	}
-	public static function fullClassName() {
-		return strtr(get_called_class(), "\\", "/");
-	}
 	
 	
     public static function getDbColumnsNames(): array {
@@ -54,9 +47,6 @@ class _Base_ {
 			FROM INFORMATION_SCHEMA.COLUMNS 
 			WHERE TABLE_NAME = '" . static::$table_name . "'
 		");
-
-
-
 
 
         $res = [];
@@ -75,8 +65,50 @@ class _Base_ {
         return static::$db_columns[static::$table_name];
     }
 
-	
-	
+
+	/** Одно условие фильтра: значение или ['operator' => ..., 'value' => ...]; чужие колонки пропускаются */
+	protected static function filterSql($field, $value): string {
+
+		if (is_array($value) && isset($value['operator'], $value['value'])) {
+
+			// Имя колонки и значения подставляются в SQL, поэтому проверяем и экранируем их здесь
+			if (!is_string($value['operator'])) {
+				throw new \InvalidArgumentException('Invalid filter operator');
+			}
+			$col      = static::sqlColumn($field);
+			// Строгий белый список: в SQL попадает только значение из константы, а не пользовательская строка
+			$index = array_search(strtoupper($value['operator']), static::FILTER_OPERATORS, true);
+			if ($index === false) {
+				throw new \InvalidArgumentException('Unsupported filter operator');
+			}
+			$operator = static::FILTER_OPERATORS[$index];
+			$val      = $value['value'];
+
+			if ($operator !== 'IN') {
+				return "`$col` $operator '" . static::sqlValue($val) . "'";
+			}
+			if (is_array($val)) {
+				$val = '(' . implode(',', array_map(fn($v) => "'" . static::sqlValue($v) . "'", $val)) . ')';
+			}
+			else if (!is_string($val) || !preg_match('/^\(\s*\d+(\s*,\s*\d+)*\s*\)$/', $val)) {
+				// допускается только готовый числовой список вида (1,2,3)
+				throw new \InvalidArgumentException('IN filter value must be an array');
+			}
+			return "`$col` IN $val";
+		}
+
+		if (!in_array($field, static::getCurrentColumnsNames())) {
+			return '';
+		}
+		$col = in_array($field, static::DAY_FILTER_KEYS, true) ? "DATE(`$field`)" : "`$field`";
+		return $col . " = '" . static::sqlValue($value ?? '') . "'";
+	}
+
+	/** Дополнительные условия поиска (например, по товарам документа); $search уже экранирован и в кавычках */
+	protected static function searchExtra(string $search): array {
+		return [];
+	}
+
 	public static function getWhereSqlParts(array $filters = []): string {
 		
 		/*
@@ -117,7 +149,7 @@ class _Base_ {
                     }
                 }
 				
-				$sql_parts_array[] = ' ( '. join(' OR ', $searchArr) .' ) ';
+				$sql_parts_array[] = ' ( '. join(' OR ', array_merge($searchArr, static::searchExtra($search))) .' ) ';
 				
 				unSet($searchArr);
 				unSet($search);
@@ -126,58 +158,17 @@ class _Base_ {
 			unSet($filters['search']);
 		}
 		foreach ($filters as $field => $value) {
-
-			if (is_array($value) && isset($value['operator'], $value['value'])) {
-				
-				// Имя колонки и значения подставляются в SQL, поэтому проверяем и экранируем их здесь
-				if (!is_string($value['operator'])) {
-					throw new \InvalidArgumentException('Invalid filter operator');
-				}
-				$col      = static::sqlColumn($field);
-				// Строгий белый список: в SQL попадает только значение из константы, а не пользовательская строка
-				$operator = strtoupper($value['operator']);
-				if (!in_array($operator, static::FILTER_OPERATORS, true)) {
-					throw new \InvalidArgumentException('Unsupported filter operator');
-				}
-				$operator = static::FILTER_OPERATORS[array_search($operator, static::FILTER_OPERATORS, true)];
-				$val      = $value['value'];
-
-				switch ($operator) {
-					case 'IN':
-						if (is_array($val)) {
-							$val = '(' . implode(',', array_map(fn($v) => "'" . static::sqlValue($v) . "'", $val)) . ')';
-						}
-						else if (!is_string($val) || !preg_match('/^\(\s*\d+(\s*,\s*\d+)*\s*\)$/', $val)) {
-							// допускается только готовый числовой список вида (1,2,3)
-							throw new \InvalidArgumentException('IN filter value must be an array');
-						}
-						$sql_parts_array[] = "`$col` $operator $val";
-						break;
-
-					case 'LIKE':
-					case '=':
-						$sql_parts_array[] = "`$col` $operator '" . static::sqlValue($val) . "'";
-						break;
-
-				}
+			$sql_part = static::filterSql($field, $value);
+			if ($sql_part !== '') {
+				$sql_parts_array[] = $sql_part;
 			}
-			else {
-
-				if (in_array($field, $db_cols)) {
-					$sql_parts_array[] = "`$field` = '" . static::sqlValue($value ?? '') . "'";
-				}
-				
-			}
-			
 		}
+
+
 		return (!empty($sql_parts_array) ? ' WHERE '. join(' AND ', $sql_parts_array) : '');
 	}
 
-	
-	
-	
-	
-	
+
 	public static function getList(int $start = 0, int $num = 0, array $filters = []): array {
         global $SQL;
 
@@ -328,12 +319,6 @@ class _Base_ {
 		
         return $item;
     }
-
-
-    
-
-	
-
 
 
     /**
@@ -563,18 +548,6 @@ class _Base_ {
         $suffix = "_".$currentLang;
         return isset($objectInfo["name".$suffix]) ? ( !empty($objectInfo["name".$suffix]) ? $objectInfo["name".$suffix] : $objectInfo["name"] ?? \System\Lang::getText("unknown") ) : \System\Lang::getText("unknown"); 
     }
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-
 
 
 }

@@ -37,13 +37,7 @@ class ImportDriverService
 
 	public static function getDriverOptionsHtml(string $selected = self::DEFAULT_DRIVER): string
 	{
-		$html = '';
-		foreach (self::DRIVERS as $key => $driver) {
-			$isSelected = $key === $selected ? ' selected' : '';
-			$html .= '<option value="' . htmlspecialchars($key) . '"' . $isSelected . '>' . htmlspecialchars($driver['label']) . '</option>';
-		}
-
-		return $html;
+		return \Helpers\Html\Forms::optionsHtml(self::DRIVERS, $selected);
 	}
 
 	public static function isPreviewDriver(string $driver): bool

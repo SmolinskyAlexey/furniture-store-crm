@@ -35,7 +35,6 @@ $sourceId = (int)($data['source_id'] ?? 0);
 
             <div class="modal-body">
 
-                <div id="alert_danger_add" class="alert alert-danger" role="alert" style="display: none;"></div>
 
                 <?php if (!$is_new && !empty($summary)): ?>
                 <div class="client-summary">
@@ -144,7 +143,6 @@ $sourceId = (int)($data['source_id'] ?? 0);
                 </div>
 
             </div>
-
 
 
             <div class="modal-footer row aic jcsb">

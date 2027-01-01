@@ -2,7 +2,7 @@
 
 namespace Models;
 
-class ContractorsGroups extends _BASE_
+class ContractorsGroups extends _Base_
 { 
     public static string $table_name  = 'contractors_groups';
     public static string $table_alias = 'сg';

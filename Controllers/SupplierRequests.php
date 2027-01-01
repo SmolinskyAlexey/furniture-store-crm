@@ -10,6 +10,18 @@ class SupplierRequests extends _Base_
 	public static $tableSettingsKey = 'supplier_requests';
 
 	protected const MODEL_CLASS = \Models\SupplierRequests::class;
+	protected const PAGE_ID = 'supplier-requests-page';
+
+	protected const COLUMNS = [
+		'id'           => 'application_date',
+		'order_id'     => 'order',
+		'manager_id'   => 'manager_warehouse',
+		'product_ids'  => 'products',
+		'total_amount' => 'amount',
+		'supplier_id'  => 'supplier',
+		'status'       => 'status',
+		'comment'      => 'comment',
+	];
 
 	public function __construct()
 	{
@@ -35,58 +47,6 @@ class SupplierRequests extends _Base_
 		return self::getFiltersHtml($filters);
 	}
 
-	public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-	{
-
-		$table_head = array();
-
-		$table_head['id'] = array(
-			'name' => 'application_date',
-			'column_td' => 'id'
-		);
-		$table_head['order_id'] = array(
-			'name' => 'order',
-			'column_td' => 'order_id'
-		);
-		$table_head['manager_id'] = array(
-			'name' => 'manager_warehouse',
-			'column_td' => 'manager_id'
-		);
-		$table_head['product_ids'] = array(
-			'name' => 'products',
-			'column_td' => 'product_ids'
-		);
-		$table_head['total_amount'] = array(
-			'name' => 'amount',
-			'column_td' => 'total_amount'
-		);
-		$table_head['supplier_id'] = array(
-			'name' => 'supplier',
-			'column_td' => 'supplier_id'
-		);
-		$table_head['status'] = array(
-			'name' => 'status',
-			'column_td' => 'status'
-		);
-		$table_head['comment'] = array(
-			'name' => 'comment',
-			'column_td' => 'comment'
-		);
-
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-	}
-
-	public function list(): void
-	{
-
-		$data = self::getDataForTemplate_List();
-		$data['is_big_popup'] = true;
-		$data['page-id'] = 'supplier-requests-page';
-
-
-		Core::$template_obj->loadTemplate('_default_', $data);
-		Core::$template_obj->showHtml();
-	}
 
 	public function ajax(): void
 	{
@@ -94,7 +54,6 @@ class SupplierRequests extends _Base_
 		if (!isset($_POST['action'])) {
 			\System\Core::exit('error _POST action');
 		}
-
 
 
 		//-----------------------
@@ -511,25 +470,12 @@ class SupplierRequests extends _Base_
 		        mkdir($basePath, 0755, true);
 		        mkdir($previewPath, 0755, true);
 			    }
-			    function delImage($check, $fileKey){
-			    	if( isset($check[$fileKey]) && !empty($check[$fileKey]) ){
-	        			$bn = basename($check[$fileKey]);
-	        			if(file_exists($_SERVER['DOCUMENT_ROOT']."/assets/supplierRequestFiles/{$check["id"]}/$bn")){
-	        				unlink( ($_SERVER['DOCUMENT_ROOT'])."/assets/supplierRequestFiles/{$check["id"]}/$bn" );
-	        			} 
-	        			if(file_exists($_SERVER['DOCUMENT_ROOT']."/assets/supplierRequestFiles/{$check["id"]}/preview/$bn")){
-	        				unlink( ($_SERVER['DOCUMENT_ROOT'])."/assets/supplierRequestFiles/{$check["id"]}/preview/$bn" );
-	        			}
-	        			return true;
-	        		}
-	        		return false;
-			    }
 			    for ($i = 1; $i <= 5; $i++) {
 			        $fileKey = "file{$i}";
 			        if (isset($_FILES[$fileKey]) && $_FILES[$fileKey]['error'] === UPLOAD_ERR_OK) {
 		            try {
 		                $filename = \Helpers\AttachmentUpload::store($_FILES[$fileKey], $basePath, "file{$i}_");
-		                delImage($check, $fileKey);
+		                \Helpers\ImageUpload::delete($check[$fileKey] ?? null, 'supplierRequestFiles', $id);
 		                $update[$fileKey] = "/assets/supplierRequestFiles/{$id}/{$filename}";
 		            } catch (\RuntimeException $exception) {
 		                error_log('Supplier request attachment rejected: ' . $exception->getMessage());
@@ -537,7 +483,7 @@ class SupplierRequests extends _Base_
 			        } else {
 			            // Если file не передано, сохраняем текущее значение
 			        	if(isset($_POST[$fileKey.'_delete']) && !empty($_POST[$fileKey.'_delete'])){ // если попросили удалить
-			        		$res_del = delImage($check, $fileKey);
+			        		$res_del = \Helpers\ImageUpload::delete($check[$fileKey] ?? null, 'supplierRequestFiles', $id);
 			        		if($res_del){
 			                	$update[$fileKey] = '';
 			                }
@@ -552,37 +498,6 @@ class SupplierRequests extends _Base_
 				\System\Response::okJSON();
 			}
 			\System\Response::showJSONError(\System\Lang::getText('error_parametrs'));
-		} else if ($_POST['action'] == 'get') {
-
-			// ответ в json
-			$id = (int)($_POST['id'] ?? 0);
-			if ($id) {
-
-				$data = self::getSupplierRequestInfo($id);
-
-				\System\Response::okJSON([
-					'data' => (object)$data,
-				]);
-			}
-			\System\Response::showJSONError(\System\Lang::getText('error_parametrs'));
-		} else if ($_POST['action'] == 'load_card') {
-
-			if (!isset($_POST['id'])) {
-				\System\Response::showJSONError(\System\Lang::getText('error_parametrs'));
-			}
-
-
-			$id   = (int) $_POST['id'];
-			$data = self::getSupplierRequestInfo($id);
-
-
-			if (!empty($id) && empty($data)) {
-				\System\Response::showJSONError(\System\Lang::getText('error_parametrs'));
-			}
-
-
-			echo \System\Core::$template_obj->loadTemplatePart('cards/'.static::$tableSettingsKey . '_card', $data);
-			\System\Core::exit();
 		}
 		else if ($_POST['action'] == 'delete') {
 			
@@ -611,18 +526,12 @@ class SupplierRequests extends _Base_
 		//-----------------------
 		self::ajaxActionsCommon();
 	}
-	public static function getSupplierRequestInfo(int $supplierRequestId): array
+	protected static function cardData(int $id): array
 	{
-
-		if ($supplierRequestId <= 0) {
-			return [];
+		$data = parent::cardData($id);
+		if ($data) {
+			$data['products'] = \Models\SupplierRequestItems::getRequestItems($id);
 		}
-
-		$data = self::MODEL_CLASS::getFullInfo($supplierRequestId);
-
-
-		$data['products']   = \Models\SupplierRequestItems::getRequestItems($data["id"]);
-
 		return $data;
 	}
 }

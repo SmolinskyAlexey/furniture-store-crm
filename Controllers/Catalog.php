@@ -5,9 +5,27 @@ namespace Controllers;
 class Catalog extends _Base_ {
 	
 	public static $tableSettingsKey = 'catalog';
-	public static $current_object   = 'product';
 	
     protected const MODEL_CLASS = \Models\Products::class;
+	protected const PAGE_ID = 'catalogPage';
+
+	protected const COLUMNS = [
+		'id'           => 'id',
+		'name'         => 'product',
+		'source_price' => 'source_price',
+		'price'        => 'price',
+		'quantity'     => 'quantity',
+		'actions'      => 'actions',
+	];
+
+	public static function getTableHead(): array
+	{
+		$head = parent::getTableHead();
+		if (empty(\System\Auth::$auth_user['isRootAdmin']) && empty(\System\Auth::$auth_user['isWarehouseAdmin'])) {
+			unset($head['actions']);
+		}
+		return $head;
+	}
 	
 	public function __construct()
 	{
@@ -30,54 +48,7 @@ class Catalog extends _Base_ {
 		
 	}
 
-	public static function getTableHead($only_values = false, $show_all = false, $filters = []) {
-		
-		$table_head = array();
 
-		$table_head['id'] = array(
-			'name' => 'id',
-			'column_td' => 'id'
-		);
-		$table_head['name'] = array(
-			'name' => 'product',
-			'column_td' => 'name'
-		);
-		$table_head['source_price'] = array(
-			'name' => 'source_price',
-			'column_td' => 'source_price'
-		);
-		$table_head['price'] = array(
-			'name' => 'price',
-			'column_td' => 'price'
-		);
-		$table_head['quantity'] = array(
-			'name' => 'quantity',
-			'column_td' => 'quantity'
-		);
-		
-		if( !empty(\System\Auth::$auth_user["isRootAdmin"]) || !empty(\System\Auth::$auth_user["isWarehouseAdmin"]) ) {
-			$table_head['actions'] = array(
-				'name' => 'actions',
-				'column_td' => 'actions'
-			);
-		}
-		
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-		
-	}
-	
-	public function list(): void {
-		
-		$data = self::getDataForTemplate_List();
-		$data['is_big_popup'] = true;
-		$data['page-id'] = 'catalogPage';
-		
-		\System\Core::$template_obj->loadTemplate('_default_', $data);
-		\System\Core::$template_obj->showHtml();
-		
-	}
-	
-	
     public function ajax(): void {
 		
 		if (!isset($_POST['action'])) {
@@ -179,9 +150,8 @@ class Catalog extends _Base_ {
 			]);
 			
 		}
-		
-		
-		
+
+
 		//-----------------------
 		else if ($_POST['action'] == 'load_card') {
 	        
@@ -256,46 +226,12 @@ class Catalog extends _Base_ {
 				    // Сначала вставляем запись без изображений
 				    $id = self::MODEL_CLASS::insert($insert);
 				    
-				    // Создаем директорию для продукта
-				    $basePath = $_SERVER['DOCUMENT_ROOT'] . "/assets/productImages/{$id}/";
-				    $previewPath = $basePath . "preview/";
-				    
-				    if (!file_exists($basePath)) {
-		                mkdir($basePath, 0755, true);
-		                mkdir($previewPath, 0755, true);
-				    }
-				    
-				    // Массив для обновления путей к изображениям
 				    $update = [];
-				    
-				    // Обрабатываем каждое изображение
 				    for ($i = 1; $i <= 5; $i++) {
-				        $fileKey = "img{$i}";
-				        if (isset($_FILES[$fileKey]) && $_FILES[$fileKey]['error'] === UPLOAD_ERR_OK) {
-			            try {
-			                $filename = \Helpers\ImageUpload::store($_FILES[$fileKey], $basePath, "img{$i}_");
-			                $originalDest = $basePath . $filename;
-			                $previewDest = $previewPath . $filename;
+				        $update["img{$i}"] = \Helpers\ImageUpload::receive("img{$i}", 'productImages', (int)$id) ?? '';
+				    }
 
-			                if (self::createPreview($originalDest, $previewDest)) {
-			                    $update[$fileKey] = "/assets/productImages/{$id}/{$filename}";
-			                } else {
-			                    @unlink($originalDest);
-			                    $update[$fileKey] = '';
-			                }
-			            } catch (\RuntimeException $exception) {
-			                error_log('Product image upload rejected: ' . $exception->getMessage());
-			                $update[$fileKey] = '';
-			            }
-				        } else {
-				            $update[$fileKey] = '';
-				        }
-				    }
-				    
-				    // Обновляем запись с путями к изображениям
-				    if (!empty($update)) {
-				        self::MODEL_CLASS::update($id, $update);
-				    }
+				    self::MODEL_CLASS::update($id, $update);
 
 				   	if(!empty($attributes)){
 					   	foreach ($attributes as $attr_id => $valueAttr) {
@@ -333,7 +269,6 @@ class Catalog extends _Base_ {
 						];   
 
 
-						
 						$suplReqId = \Models\SupplierRequests::insert($insertSupplierReqest);
 
 						if (!empty($suplReqId)) {
@@ -405,41 +340,14 @@ class Catalog extends _Base_ {
 			        'model' => $_POST["model"] ?? '',
 			    ];
 			    
-			    // Обрабатываем изображения для обновления
-			    $basePath = $_SERVER['DOCUMENT_ROOT'] . "/assets/productImages/{$id}/";
-			    $previewPath = $basePath . "preview/";
-			    
-			    if (!file_exists($basePath)) {
-		        mkdir($basePath, 0755, true);
-		        mkdir($previewPath, 0755, true);
-			    }
 			    for ($i = 1; $i <= 5; $i++) {
 			        $fileKey = "img{$i}";
-			        if (isset($_FILES[$fileKey]) && $_FILES[$fileKey]['error'] === UPLOAD_ERR_OK) {
-		            try {
-		                $filename = \Helpers\ImageUpload::store($_FILES[$fileKey], $basePath, "img{$i}_");
-		                $originalDest = $basePath . $filename;
-		                $previewDest = $previewPath . $filename;
-
-		                if (self::createPreview($originalDest, $previewDest)) {
-		                    self::deleteProductImage($check, $fileKey);
-		                    $update[$fileKey] = "/assets/productImages/{$id}/{$filename}";
-		                } else {
-		                    @unlink($originalDest);
-		                }
-		            } catch (\RuntimeException $exception) {
-		                error_log('Product image upload rejected: ' . $exception->getMessage());
-		            }
-			        } else {
-			            // Если изображение не передано, сохраняем текущее значение
-			        	if(isset($_POST[$fileKey.'_delete']) && !empty($_POST[$fileKey.'_delete'])){ // если попросили удалить
-			        		$res_del = self::deleteProductImage($check, $fileKey);
-			        		if($res_del){
-			                	$update[$fileKey] = '';
-			                }
-			        	}
-			        }
+					$url = \Helpers\ImageUpload::replace($fileKey, 'productImages', $id, $check[$fileKey] ?? null);
+					if ($url !== null) {
+						$update[$fileKey] = $url;
+					}
 			    }
+
 			    
 			    try {
 			        self::MODEL_CLASS::update($id, $update);
@@ -486,127 +394,14 @@ class Catalog extends _Base_ {
 			}
 			\System\Core::exit('error');
 		}
-		
-		
-		
-		
-		
+
+
 		//-----------------------
 		self::ajaxActionsCommon();
-		
-		
-		
-		
-		
-			
-			
-          
-        
+
+
     }
-	
-	
-	
-	
-	public static function createPreview($sourcePath, $previewPath, $maxSize = 200) {// Функция для создания превью изображения
-	
-	    $image = null;
-	    $imageInfo = getimagesize($sourcePath);
-	    $mime = $imageInfo['mime'];
-	    
-	    switch ($mime) {
-	        case 'image/jpeg':
-	            $image = imagecreatefromjpeg($sourcePath);
-	            break;
-	        case 'image/png':
-	            $image = imagecreatefrompng($sourcePath);
-	            break;
-	        case 'image/gif':
-	            $image = imagecreatefromgif($sourcePath);
-	            break;
-	        default:
-	            return false;
-	    }
-	    
-	    $width = imagesx($image);
-	    $height = imagesy($image);
-	    
-	    // Вычисляем новое соотношение сторон
-	    $ratio = min($maxSize / $width, $maxSize / $height);
-	    $newWidth = round($width * $ratio);
-	    $newHeight = round($height * $ratio);
-	    
-	    $preview = imagecreatetruecolor($newWidth, $newHeight);
-	    
-	    // Для PNG сохраняем прозрачность
-	    if ($mime === 'image/png') {
-	        imagealphablending($preview, false);
-	        imagesavealpha($preview, true);
-	    }
-	    
-	    imagecopyresampled($preview, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
-	    
-	    // Сохраняем превью
-	    switch ($mime) {
-	        case 'image/jpeg':
-	            imagejpeg($preview, $previewPath, 80);
-	            break;
-	        case 'image/png':
-	            imagepng($preview, $previewPath, 8);
-	            break;
-	        case 'image/gif':
-	            imagegif($preview, $previewPath);
-	            break;
-	    }
-	    
-	    imagedestroy($image);
-	    imagedestroy($preview);
-	    return true;
-	}
-	
-	public static function renderReadonlyProducts(array $products): string {
 
-		
-
-		$html = '';
-
-		foreach ($products as $product) {
-
-			$html .= '<li>'.$product['name'].' — '.$product['quantity'].' × '.$product['price'].' грн</li>';
-
-		}
-
-		return $html;
-
-	}
-
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-
-	/** Удаляет файл картинки товара и его превью (раньше — вложенная функция внутри action). */
-	private static function deleteProductImage($check, $fileKey) {
-		if (empty($check[$fileKey])) {
-			return false;
-		}
-		$bn = basename($check[$fileKey]);
-		$dir = $_SERVER['DOCUMENT_ROOT'] . "/assets/productImages/" . (int)$check["id"];
-		foreach (["$dir/$bn", "$dir/preview/$bn"] as $file) {
-			if (file_exists($file)) {
-				unlink($file);
-			}
-		}
-		return true;
-	}
 
 	/** Рекурсивно удаляет папку картинок товара. */
 	private static function removeDirectory($dir) {

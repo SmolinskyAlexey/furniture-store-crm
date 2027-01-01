@@ -33,7 +33,6 @@ if ($is_new == true) {
 
             </div>
             <div class="modal-body">
-                <div id="alert_danger_add" class="alert alert-danger" role="alert" style="display: none;"></div>
                 <div class="modal-row row">
                     <div class="column">
                         <div class="textarea">

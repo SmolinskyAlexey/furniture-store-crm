@@ -7,131 +7,48 @@ use System\Core;
 class StockTransfers extends _Base_ {
 
     public static $tableSettingsKey = 'stock_transfers'; 
-    public static $current_object   = 'stock_transfer'; 
     
     protected const MODEL_CLASS = \Models\StockTransfers::class;
+	protected const PAGE_ID = 'stocktransfers-page';
+
+	protected const COLUMNS = [
+		'id'                => '№',
+		'products'          => 'products',
+		'from_warehouse_id' => 'from_warehouse',
+		'to_warehouse_id'   => 'to_warehouse',
+		'manager_id'        => 'manager',
+		'carrier_id'        => 'carrier',
+		'status'            => 'status',
+		'comment'           => 'comment',
+		'created_at'        => 'created_at',
+		'actions'           => 'actions',
+	];
     protected const CHILD_MODEL_CLASS = \Models\StockTransferItems::class;
 
     public function __construct()
     {
         \System\Template::$createBtn = true;
     }
-    
-    public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-    {
-        $table_head = array();
 
-        $table_head['id'] = array(
-            'name' => '№',
-            'column_td' => 'id'
-        );
-        $table_head['products'] = array(
-            'name' => 'products',
-            'column_td' => 'products'
-        );
-        $table_head['from_warehouse_id'] = array(
-            'name' => 'from_warehouse',
-            'column_td' => 'from_warehouse'
-        );
-        $table_head['to_warehouse_id'] = array(
-            'name' => 'to_warehouse',
-            'column_td' => 'to_warehouse'
-        );
-        $table_head['manager_id'] = array(
-            'name' => 'manager',
-            'column_td' => 'manager'
-        );
-        $table_head['carrier_id'] = array(
-            'name' => 'carrier',
-            'column_td' => 'carrier'
-        );
-        $table_head['status'] = array(
-            'name' => 'status',
-            'column_td' => 'status'
-        ); 
-        $table_head['comment'] = array(
-            'name' => 'comment',
-            'column_td' => 'comment'
-        );
-        $table_head['created_at'] = array(
-            'name' => 'created_at',
-            'column_td' => 'created_at'
-        );
-        $table_head['actions'] = array(
-            'name' => 'actions',
-            'column_td' => 'actions'
-        );
-        return self::getTableHeadHtml($table_head, $only_values, $show_all);
-    }
-    
-    public function list(): void {
-        $data = self::getDataForTemplate_List();
-        
-        $data['is_big_popup'] = true;
-        $data['page-id'] = 'stocktransfers-page';
 
-        $data["filters"] = '
-            <div class="search-bar">
-                <input type="text" class="search-input-with-clear search-input" placeholder="Поиск...">
-                <button class="clear-btn" type="button">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                        <path d="M15 5L5 15M5 5l10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-                    </svg>
-                </button>
-                <button class="search-btn" type="submit">🔍</button>
-            </div>';
+	public static function listRow(array $row): array
+	{
+		$row = parent::listRow($row);
+		$row['from_warehouse_id'] = \Models\Warehouses::getNameById((int)$row['from_warehouse_id']);
+		$row['to_warehouse_id']   = \Models\Warehouses::getNameById((int)$row['to_warehouse_id']);
+		$row['carrier_id']        = \Models\Contractors::getNameById((int)$row['carrier_id']);
+		$row['manager_id']        = \Models\TeamUsers::getNameById((int)$row['manager_id']);
+		$row['status']            = [0 => 'В работе', 1 => 'Завершено'][$row['status']] ?? $row['status'];
+		$row['products']          = self::CHILD_MODEL_CLASS::getReceiptItems($row['id']);
+		return $row;
+	}
 
-        
-        Core::$template_obj->loadTemplate('_default_', $data);
-        Core::$template_obj->showHtml();
-    }
-    
     public function ajax(): void {
         if (!isset($_POST['action'])) {
             \System\Core::exit('error _POST action');
         }
         
-        if ($_POST['action'] == 'get_list') {
-            $offset = (isset($_POST['offset']) ? $_POST['offset'] : 0);
-            $limit  = (isset($_POST['limit'])  ? $_POST['limit']  : 5);
-            $resp   = self::MODEL_CLASS::getList($offset, $limit, $_POST);
-            
-            $list = array();
-            foreach ($resp as $key => $value) {
-                foreach ($value as $colName => $colData) {
-                    if($colName == "created_at"){
-                        if(!empty($colData)){
-                            $colData = date("d.m.Y H:i", strtotime($colData));
-                        }
-                    }
-                    if($colName == "from_warehouse_id" || $colName == "to_warehouse_id"){
-                        $colData = \Models\Warehouses::getNameById((int)$colData);
-                    }
-                    if($colName == "carrier_id"){
-                        $colData = \Models\Contractors::getNameById((int)$colData);
-                    }
-                    if($colName == "manager_id"){
-                        $colData = \Models\TeamUsers::getNameById((int)$colData);
-                    }
-                    if($colName == "status"){
-                        switch ($colData) {
-                            case 0: $colData = 'В работе'; break;
-                            case 1: $colData = 'Завершено'; break;
-                            default: $colData = $colData;
-                        }
-                    }
-                    $list[$key][$colName] = $colData;
-                }
-                $list[$key]['products'] = self::CHILD_MODEL_CLASS::getReceiptItems($list[$key]["id"]);
-
-            }
-            
-            \System\Response::okJSON([
-                'list'      => $list,
-                'total_num' => self::MODEL_CLASS::getNumRecords($_POST),
-            ]);
-        }
-        else if ($_POST['action'] == 'add') {
+        if ($_POST['action'] == 'add') {
             $fromWarehouseId = $_POST['from_warehouse_id'] ?? '';
             $toWarehouseId = $_POST['to_warehouse_id'] ?? '';
             if(empty($fromWarehouseId) || empty($toWarehouseId)){
@@ -320,41 +237,16 @@ class StockTransfers extends _Base_ {
             }
             \System\Response::showJSONError('Не передан id');
         }
-        else if ($_POST['action'] == 'get') {
-            $id = (int)($_POST['id'] ?? 0);
-            if ($id) {
-                $data = self::getTransferInfo($id);
-                \System\Response::okJSON([
-                    'data' => (object)$data,
-                ]);
-            }
-            \System\Response::showJSONError('Не передан id перемещения');
-        }
-        else if ($_POST['action'] == 'load_card') {
-            if (!isset($_POST['id'])) {
-                \System\Core::exit('not isset id!');
-            }
-            
-            $id = (int) $_POST['id'];
-            $data = self::getTransferInfo($id);
-            
-            if (!empty($id) && empty($data)) {
-                \System\Core::exit('empty data!');
-            }
-            
-            echo \System\Core::$template_obj->loadTemplatePart('cards/'.static::$tableSettingsKey.'_card', $data);
-            \System\Core::exit();
-        }
+
         self::ajaxActionsCommon();
     }
 
-    public static function getTransferInfo(int $transferId): array {
-        if ($transferId <= 0) {
-            return [];
-        }
-        
-        $data = self::MODEL_CLASS::getFullInfo($transferId);
-        $data['products'] = self::CHILD_MODEL_CLASS::getReceiptItems($data["id"]);
-        return $data;
-    }
+	protected static function cardData(int $id): array
+	{
+		$data = parent::cardData($id);
+		if ($data) {
+			$data['products'] = self::CHILD_MODEL_CLASS::getReceiptItems($id);
+		}
+		return $data;
+	}
 }

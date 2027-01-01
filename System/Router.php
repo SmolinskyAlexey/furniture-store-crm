@@ -55,9 +55,6 @@ class Router
 	public static $create_link = '';
 
 
-
-	
-	
 	public static function getMainRules()
 	{
 		
@@ -80,8 +77,6 @@ class Router
 			'/ajax/auth/' 				=> ['controller' => \Controllers\Auth::class, 				'method' => 'ajax', 		'need_auth' => false],
 
 
-			
-			
 			# Admin -> Orders
 			'/orders/' 					=> ['controller' => \Controllers\Orders::class, 			'method' => 'list', 		'title' => 'acrchieve_orders',],
 			'/ajax/orders/' 			=> ['controller' => \Controllers\Orders::class, 			'method' => 'ajax'],
@@ -162,16 +157,14 @@ class Router
 			'/ajax/services/'			=> ['controller' => \Controllers\Services::class, 			'method' => 'ajax', 'write_role' => 'root'],
 			'/client_sources/'			=> ['controller' => \Controllers\ClientSources::class, 		'method' => 'list', 		'title' => 'client_sources', 'role' => 'root'],
 			'/ajax/client_sources/'		=> ['controller' => \Controllers\ClientSources::class, 		'method' => 'ajax', 'role' => 'root'],
-			
-			
-			
+
+
 			#============================================
 			# RootAdminBlock
 			#============================================
 			'/translations/{id:([0-9]+)}' 			=> ['controller' => \Controllers\RootAdminBlock\Translations::class, 			'method' => 'list', 		'title' => 'translation', 	'create_btn' => true],
 			'/translations/' 						=> ['controller' => \Controllers\RootAdminBlock\Translations::class, 			'method' => 'list', 		'title' => 'translations', 	'create_btn' => true],
-			'/ajax/translations/' 					=> ['controller' => \Controllers\RootAdminBlock\Translations::class, 			'method' => 'ajaxActions'],
-			'/ajax/translations/filters/' 			=> ['controller' => \Controllers\RootAdminBlock\Translations::class, 			'method' => 'getFilters'],
+			'/ajax/translations/' 					=> ['controller' => \Controllers\RootAdminBlock\Translations::class, 			'method' => 'ajax'],
 			
 			'/db_changes_log/' 						=> ['controller' => \Controllers\RootAdminBlock\DbChangesLog::class, 			'method' => 'list', 		'title' => 'db_changes_log', 'role' => 'root'],
 			
@@ -180,27 +173,18 @@ class Router
             #============================================
             '/debug-log-viewer/clear/' 	=> ['controller' => \Controllers\DebugLogViewer::class, 	'method' => 'clear', 		'title' => 'DebugLog clear', 'role' => 'developer'],
             '/debug-log-viewer/' 		=> ['controller' => \Controllers\DebugLogViewer::class, 	'method' => 'view', 		'title' => 'Log', 'role' => 'developer'],
-			
-			
-			
-			
-			
+
+
 			# TOOLS
             #============================================
 			'/tools/skleika-dublei/'				=> ['controller' => \Controllers\Tools::class, 				'method' => 'skleikaDublei', 		'need_auth' => true, 'role' => 'developer'],
 
 			'/tools/cron/'				=> ['controller' => \Controllers\Tools::class, 				'method' => 'cron', 		'need_auth' => false],
 
-			
-			
-			
-            
-			
+
         ];
-		
-		
-		
-		
+
+
 		return $route_rules;
 		
 	}
@@ -225,10 +209,8 @@ class Router
 			'/api/debug-log/clear/' => ['controller' => \Controllers\API\DebugLog::class, 'method' => 'clear'],
 		];
 	}
-	
-	
-	
-	
+
+
 	/**
 	 * Обработка текущего URI
 	*/
@@ -245,9 +227,8 @@ class Router
             self::$request_uri = $matches[1][0];
             unSet($matches);
         }
-		
-		
-		
+
+
 		if (
 			!self::$is_api && 
 			(1 !== preg_match("@\/$@", self::$request_uri)) && 
@@ -255,7 +236,6 @@ class Router
 		) {
 			self::$request_uri = self::$request_uri.'/';
 		}
-
 
 
 		self::$request_entity = array_values( array_diff( explode('/',self::$request_uri), array('') ) )[0] ?? '';
@@ -269,9 +249,8 @@ class Router
 	
 	public static function init2()
 	{
-		
-		
-		
+
+
 		if (self::$is_api) {
             self::$rules = self::getApiRules();
         }
@@ -280,24 +259,20 @@ class Router
         }
 
 
-
         //----------
 		$curr_obj = new Router();
 		
 		$page_forbidden = false;
 		$page_not_found = true;
-		
-		
-		
+
+
 		foreach (self::$rules as $pattern => $params) {
 			
 			$normal_pattern = $curr_obj->normalizePattern($pattern);
 			
 			if (1 === preg_match('|^' . $normal_pattern . '/?$|iu', self::$request_uri)) {
-			
-			
-			
-				
+
+
 				$page_not_found = false;
 				$has_access = true;
                 
@@ -354,9 +329,8 @@ class Router
 			
 		}
 		unSet($curr_obj);
-		
-		
-		
+
+
 		if (!self::$is_api && !Auth::isAuthUser() && $_POST && isSet($_POST['action']) && $_POST['action'] != 'login') {
 			\System\Response::showJSONError('redirect_to_login');
         }
@@ -417,8 +391,6 @@ class Router
 	}
 
 
-
-	
 	public static function setTemplateFilters($filters = array()){
 		Template::$filters = $filters;
 	}
@@ -461,11 +433,6 @@ class Router
 	}
 
 
-
-
-	
-	
-	
     /**
      * Проверяет является ли текущий запрос к API
      */
@@ -475,32 +442,6 @@ class Router
             self::$is_api = true;
         }
     }
-
-
-
-	
-	
-	
-	
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 }

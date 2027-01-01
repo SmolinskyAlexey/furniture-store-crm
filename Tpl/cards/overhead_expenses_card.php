@@ -26,7 +26,6 @@ $modal_id = $is_new ? 'modalAddTop' : 'modalEditTop';
             </div>
 
             <div class="modal-body">
-                <div id="alert_danger_add" class="alert alert-danger" style="display: none;"></div>
 
                 <div class="modal-row row">
                     <div class="column">
@@ -96,7 +95,7 @@ $modal_id = $is_new ? 'modalAddTop' : 'modalEditTop';
                             </select>
                             <small>При выборе вида оплаты списание проводится в текущей открытой смене.</small>
                             <?php if (!$is_new && empty($data['cash_payment_method_id'])): ?>
-                                <small style="display:block">Для этой записи списание не связано с кассой. Перед включением проверьте, не внесён ли расход вручную.</small>
+                                <div><small>Для этой записи списание не связано с кассой. Перед включением проверьте, не внесён ли расход вручную.</small></div>
                             <?php endif; ?>
                         </div>
 
@@ -134,11 +133,5 @@ $modal_id = $is_new ? 'modalAddTop' : 'modalEditTop';
 		
     </div>
 </div>
-
-
-
-
-
-
 
 

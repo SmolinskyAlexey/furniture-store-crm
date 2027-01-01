@@ -8,9 +8,20 @@ use System\Response;
 class OverheadExpenses extends _Base_ {
 	
 	public static $tableSettingsKey = 'overhead_expenses';
-	public static $current_object   = 'overhead_expense';
 	
     protected const MODEL_CLASS = \Models\OverheadExpenses::class;
+	protected const PAGE_ID = 'overhead_expenses-page';
+
+	protected const COLUMNS = [
+		'id'                  => 'ID',
+		'warehouse_id'        => 'warehouse',
+		'actual_expense_date' => 'date',
+		'service_id'          => 'service_id',
+		'amount'              => 'amount',
+		'comment'             => 'comment',
+		'created_at'          => 'created_at',
+		'actions'             => 'actions',
+	];
 	
 	public function __construct()
 	{
@@ -28,47 +39,6 @@ class OverheadExpenses extends _Base_ {
 		return self::getFiltersHtml( $filters );
 	}
 
-	public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-	{
-		
-		$table_head = array();
-		
-		$table_head['id'] = array(
-			'name' => 'ID',
-			'column_td' => 'id'
-		);
-		$table_head['warehouse_id'] = array(
-			'name' => 'warehouse',
-			'column_td' => 'warehouse_id'
-		);
-		$table_head['actual_expense_date'] = array(
-			'name' => 'date',
-			'column_td' => 'actual_expense_date'
-		);
-		$table_head['service_id'] = array(
-			'name' => 'service_id',
-			'column_td' => 'service_id'
-		);
-		$table_head['amount'] = array(
-			'name' => 'amount',
-			'column_td' => 'amount'
-		);
-		$table_head['comment'] = array(
-			'name' => 'comment',
-			'column_td' => 'comment'
-		);
-		$table_head['created_at'] = array(
-			'name' => 'created_at',
-			'column_td' => 'created_at'
-		);
-		
-		$table_head['actions'] = array(
-			'name' => 'actions', 
-			'column_td' => 'actions'
-		);
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-		
-	}
 	
 	/**
 	 * Сумма из формы: допускает пробелы, запятую как разделитель, хранит копейки (2 знака).
@@ -86,18 +56,6 @@ class OverheadExpenses extends _Base_ {
 		return number_format($value, fmod($value, 1.0) == 0.0 ? 0 : 2, ',', ' ');
 	}
 
-	public function list(): void {
-		
-        $data = self::getDataForTemplate_List();
-        
-		$data['is_big_popup'] = true;
-        $data['page-id']      = 'overhead_expenses-page';
-		
-		
-        Core::$template_obj->loadTemplate('_default_', $data);
-        Core::$template_obj->showHtml();
-		
-	}
 	
     public function ajax(): void { 
 		
@@ -189,8 +147,7 @@ class OverheadExpenses extends _Base_ {
 					$list[$key][$colName] = $colData;
 				}
 
-                
-				
+
             }
 			
 			
@@ -204,9 +161,8 @@ class OverheadExpenses extends _Base_ {
 		//-----------------------
 		//-----------------------
 		self::ajaxActionsCommon();
-		
-		
-		
+
+
     }
 
 	

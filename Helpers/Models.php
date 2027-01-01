@@ -4,8 +4,7 @@ namespace Helpers;
 
 class Models
 {
-     
- 
+
 
     public static function getCommonDataForTemplateReplacement($owner_type = '', int $owner_id = 0, $params = [], int $template_id = 0)
     {
@@ -44,13 +43,7 @@ class Models
         return $owner_data;
     }
 
- 
 
-
-
-
-
- 
     public static function replacementTemplate($content, $item_info, array $params = [])
     {
 
@@ -64,7 +57,6 @@ class Models
             // Simple markers ({{client_info}}) become references to their values. The values are never pasted
             // into the template source: an order field containing "<?php" or "{{ ... }}" used to run as code.
             [$content, $simpleValues] = self::compileSimpleMarkers($content, $item_info);
-
 
 
             //-------------------------
@@ -81,7 +73,6 @@ class Models
             ), $content);
 
 
-
             //-------------------------
             preg_match_all('/\{if\s+(.*?)\}/', $content, $conditions);
 
@@ -92,7 +83,6 @@ class Models
                 $content = str_replace($if, $replace, $content);
             }
             $content = str_replace('{/if}', '<?php } ?>', $content);
-
 
 
             //-------------------------
@@ -122,7 +112,6 @@ class Models
             $content = str_replace('{/foreach}',  '<?php } ?>',  $content);
 
 
-
             #----------------------------------------------------------------------
             preg_match_all('/\$[\w\[\]]+/',  $content,  $vars);
 
@@ -135,12 +124,10 @@ class Models
             }
 
 
-
             #----------------------------------------------------------------------
             // Runs in memory, as in WebCRM (TplEngine, 3c71850c7). The old PATH/temp_tpl.php was shared by
             // parallel requests and reachable over HTTP with the last filled document (client data).
             $content = self::renderCompiled($content, $item_info, $params, $simpleValues);
-
 
 
             #----------------------------------------------------------------------
@@ -220,76 +207,6 @@ class Models
             array_pop(self::$renderStack);
         }
     }
-
-    public static function replacementTemplateSimple($content, $item_info, array $params = [])
-    {
-        if (!empty($content)) {
-
-            if (empty($item_info)) {
-                $item_info = [];
-            }
-
-            preg_match_all('/{{\w+}}/', $content, $vars);
-
-            foreach ($vars[0] as $var) {
-
-                $item_info_key = trim($var, '{}');
-                if(strpos($item_info_key, "lang_") !== false){
-                    $item_info[$item_info_key] =  \System\Lang::getText(substr($item_info_key, 5));  
-                }
-                else if (!isset($item_info[$item_info_key]) || empty($item_info[$item_info_key])) {
-                    $item_info[$item_info_key] = '';
-                }
-
-                $content = str_replace($var, $item_info[$item_info_key], $content);
-            }
-        }
-
-        return $content;
-    }
-
-
-
-
-
-
-
- 
-    /** functions.php - searchClientByPhoneOrName **/
-    public static function searchClientByPhoneOrName(string $search)
-    {
-        $clients = \Models\Clients::searchByNameOrPhone($search);
-
-        $res = [];
-        if (!empty($clients)) {
-            foreach ($clients as $client) {
-                $res[] = [
-                    'val' => $client['name'],
-                    'id' => $client['id'],
-                    'city' => $client['city'],
-                    'city_id' => $client['city_id']
-                ];
-            }
-        }
-
-        return $res;
-    }
- 
-     
-     
-      
-     
- 
-
-
-
-    
-     
-
-    
-
-
-
 
 
 }

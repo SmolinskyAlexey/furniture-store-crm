@@ -8,7 +8,7 @@
 
 ?>
 
-			<div id="modalProductSelect" class="modal-overlay" style="display: none;">					
+			<div id="modalProductSelect" class="modal-overlay">					
                  <div class="modal fade" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
                     <div class="modal-dialog" role="document">
                         <div class="select-product-modal modal-content">
@@ -39,7 +39,7 @@
                                     <div class="row filter-row-in-choose">
                                         <div>  
                                             <label class="in-stock-checkbox">
-                                                <input style="width:15px;" type="checkbox" name="in_stock" style="margin-right: 5px;" checked> <?php echo \System\Lang::getText('in_stock'); ?>
+                                                <input type="checkbox" name="in_stock" checked> <?php echo \System\Lang::getText('in_stock'); ?>
                                             </label>
                                         </div>
                                         <div class="select-warehouse-choose-prod">
@@ -73,13 +73,13 @@
 
                                 <!-- Пагинация карточек товаров -->
 
-                                <div class="table-pagination hidden}" id="order-products-pagination">
-                                    <svg class="prev-arrow" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="black" viewBox="0 0 24 24" style="cursor: pointer;">
+                                <div class="table-pagination" id="order-products-pagination">
+                                    <svg class="prev-arrow" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="black" viewBox="0 0 24 24">
                                         <path d="M11.41 7.41 10 6l-6 6 6 6 1.41-1.41L7.83 12l3.58-4.59z"></path>
                                         <path d="M17.41 7.41 16 6l-6 6 6 6 1.41-1.41L13.83 12l3.58-4.59z"></path>
                                     </svg>
                                     <span class="page-indicator">стр 1 из 1</span>
-                                    <svg class="next-arrow" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="black" viewBox="0 0 24 24" style="cursor: pointer;">
+                                    <svg class="next-arrow" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="black" viewBox="0 0 24 24">
                                         <path d="M12.59 16.59 14 18l6-6-6-6-1.41 1.41L16.17 12l-3.58 4.59z"></path>
                                         <path d="M6.59 16.59 8 18l6-6-6-6-1.41 1.41L10.17 12l-3.58 4.59z"></path>
                                     </svg>

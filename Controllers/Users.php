@@ -9,145 +9,43 @@ class Users extends _Base_ {
 	public static $tableSettingsKey = 'users';
 	
     protected const MODEL_CLASS = \Models\Users::class;
+	protected const PAGE_ID = 'users-page';
+	protected const HIDDEN_KEYS = ['user_pass', 'auth_token', 'mcp_oauth_state'];
+
+	protected const COLUMNS = [
+		'id'            => 'id',
+		'user_login'    => 'user_login',
+		'display_name'  => 'display_name',
+		'warehouse_id'  => 'warehouse',
+		'admin_comment' => 'admin_comment',
+		'created_at'    => 'created_at',
+		'updated_at'    => 'updated_at',
+		'actions'       => 'actions',
+	];
 	
 	public function __construct()
 	{
 		\System\Template::$createBtn = true;
 	}
-	
-	public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-	{
-		
-		$table_head = array();
-		/**
-		 * 
-		 *  user_login Индекс
-			user_pass
-			display_name
-			isRootAdmin
-			admin_comment
-			created_at
-			updated_at
-			auth_token Индекс
-			warehouse_id   */
-		$table_head['id'] = array(
-			'name' => 'id',
-			'column_td' => 'id'
-		);
-		$table_head['user_login'] = array(
-			'name' => 'user_login',
-			'column_td' => 'user_login'
-		);
-		$table_head['display_name'] = array(
-			'name' => 'display_name',
-			'column_td' => 'display_name'
-		);
-		$table_head['warehouse_id'] = array(
-			'name' => 'warehouse',
-			'column_td' => 'warehouse'
-		);
-		$table_head['admin_comment'] = array(
-			'name' => 'admin_comment',
-			'column_td' => 'admin_comment'
-		);
-		
-		$table_head['created_at'] = array(
-			'name' => 'created_at',
-			'column_td' => 'created_at'
-		);
-		$table_head['updated_at'] = array(
-			'name' => 'updated_at',
-			'column_td' => 'updated_at'
-		);
-		
-		$table_head['actions'] = array(
-			'name' => 'actions',
-			'column_td' => 'actions'
-		);
-		
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-		
-	}
 
-	public function list(): void {
-		
+
+	public function list(): void
+	{
 		//только для рут
 		if ( empty(\System\Auth::$auth_user["isRootAdmin"]) ) {
 			\System\Response::showJSONError(\System\Lang::getText('error_parametrs'));
 		}
-		
-		
-		$data = self::getDataForTemplate_List();
-		$data['is_big_popup'] = true;
-		$data['page-id'] = 'users-page';
-		/**/$DataList = self::MODEL_CLASS::getList(0,0);
-		foreach ($DataList as $index => $dataforHTML) {
-			
-			$data["tbody_html"].='<tr>';
-			
-			foreach ($data["table_head"] as $key => $head_data):
-				
-				
-				if ($key == "actions") {
-					
-					$data["tbody_html"] .= '
-						<td class="actions-cell">
-							<div class="actions-wrapper">
-							   
-							<button class="btn btn-icon btn-secondary" onclick="window.showUniversalModal(\''.self::$tableSettingsKey.'\','.$dataforHTML["id"].')" title="'.\System\Lang::getText('edit').'">✏️</button> 
-							   
-							</div>
-						</td>
-					';
-					
-					continue;
-					
-				}
-				
-				
-				
-				$value = $dataforHTML[$key];
-				
-				if ($key == "created_at" || $key == "updated_at") {
-					if(!empty($value)){
-						$value = date("d.m.Y H:i", strtotime($value));
-					}
-				}
-				else if ($key == "warehouse_id") {
-					$value = \Models\Warehouses::getWarehouseById((int)$value);
-				}
-				else if ($key == "user_login") {
-					
-					if (!empty($dataforHTML['isRootAdmin']) || !empty($dataforHTML['isWarehouseAdmin'])) {
-						
-						$value .= '<br> ';
-						
-						if (!empty($dataforHTML['isRootAdmin'])) {
-							$value .= ' <b>ROOT</b>';
-						}
-						if (!empty($dataforHTML['isWarehouseAdmin'])) {
-							$value .= ' <b>Warehouse admin</b>';
-						}
-						if (!empty($dataforHTML['isDeveloper'])) {
-							$value .= ' <b>Developer</b>';
-						}
-					}
-					
-				}
-				
-				$data["tbody_html"] .= "<td>{$value}</td>";
-				
-			endforeach;
-			
-            $data["tbody_html"].='</tr>';
-		}
-		
-		Core::$template_obj->loadTemplate('_default_', $data);
-		Core::$template_obj->showHtml();
-		
-	}	
-	
-    public function ajax(): void {
+		parent::list();
+	}
+
+	public static function listRow(array $row): array
+	{
+		$row = parent::listRow($row);
+		$row['warehouse_id'] = \Models\Warehouses::getWarehouseById((int)$row['warehouse_id']);
+		return $row;
+	}
+
+	public function ajax(): void {
     	
 		//только для рут
 		if( empty(\System\Auth::$auth_user["isRootAdmin"])){
@@ -159,59 +57,6 @@ class Users extends _Base_ {
 		}
 
 
-
-		//-----------------------
-        if ($_POST['action'] == 'get_list') {
-			
-            $offset = (isset($_POST['offset']) ? $_POST['offset'] : 0);
-			$limit  = (isset($_POST['limit'])  ? $_POST['limit']  : 50);
-			$resp   = self::MODEL_CLASS::getList($offset, $limit, $_POST);
-            
-			
-			$list = array();
-            foreach ($resp as $index => $row) {
-				
-				$row['created_at'] = date("d.m.Y H:i", strtotime(''.$row["created_at"]));
-				$row['updated_at'] = date("d.m.Y H:i", strtotime(''.$row["updated_at"]));
-				
-				$row['warehouse_name'] = \Models\Warehouses::getWarehouseById((int)$row['warehouse_id']);
-				
-				
-				if (!empty($row['isRootAdmin']) || !empty($row['isWarehouseAdmin'])) {
-					
-					$row['user_login'] .= '<br> ';
-					
-					if (!empty($row['isRootAdmin'])) {
-						$row['user_login'] .= ' <b>ROOT</b>';
-					}
-					if (!empty($row['isWarehouseAdmin'])) {
-						$row['user_login'] .= ' <b>Warehouse admin</b>';
-					}
-					if (!empty($row['isDeveloper'])) {
-						$row['user_login'] .= ' <b>Developer</b>';
-					}
-				}
-				
-				
-				
-				
-                
-				$list[$index] = (object)$row;
-				
-            }
-			
-			
-            \System\Response::okJSON([
-                'list'      => $list,
-                'total_num' => \Models\Users::getNumRecords($_POST),
-            ]);
-			
-        }
-		
-		
-		
-		
-		//-----------------------
 		self::ajaxActionsCommon();
 
 
@@ -266,14 +111,7 @@ class Users extends _Base_ {
 		}
 
 
-
-
-
-
-
-		
     }
 
-	
 
 }

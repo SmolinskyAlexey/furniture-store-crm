@@ -82,15 +82,6 @@ class Reports extends _Base_ {
 	        \System\Core::exit();
 	    }
 
-	    // === СТАРЫЙ обработчик (оставляем для совместимости с кнопкой "Обновить") ===
-	    if ($action === 'refresh') {
-	        $filters = $this->getFiltersFromGetPost();
-	        $data = self::getStats($filters);
-
-	        // Возвращаем HTML — как было раньше
-	        echo \System\Core::$template_obj->loadTemplatePart('reports_stats_cont', $data);
-	        \System\Core::exit();
-	    }
 
 	    // Если action не найден
 	    \System\Core::exit('error: unknown action');
@@ -171,22 +162,5 @@ class Reports extends _Base_ {
 		
 	}
 
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
 
-	
-	
 }

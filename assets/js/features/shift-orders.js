@@ -1,5 +1,4 @@
 // Заказы сегодняшних смен на главной + плитки дня (только отображение; данные — те же, что и раньше)
-const shiftOrdersEsc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shiftOrdersMoney = (value) => (Number(value) || 0) === 0 ? '<span class="muted">—</span>' : `<span class="num">${Math.round(Number(value)).toLocaleString('ru-RU')}&nbsp;₴</span>`;
 const shiftOrdersStatusClass = (name) => {
     const s = String(name || '').toLowerCase();
@@ -67,26 +66,26 @@ function loadCurrentShiftOrders() {
                 const products = Array.isArray(order.products) ? order.products : Object.values(order.products || {});
                 const photos = products.flatMap(product => (Array.isArray(product.images) ? product.images : Object.values(product.images || {})))
                     .map(image => image && (image.preview || image.full)).filter(Boolean)
-                    .map(url => `<img src="${shiftOrdersEsc(url)}" alt="" loading="lazy">`).join('');
+                    .map(url => `<img src="${ui.esc(url)}" alt="" loading="lazy">`).join('');
                 const debt = Number(order.total_amount_debt) || 0;
                 const prepay = (Number(order.prepay) || 0) + (Number(order.prepay_2) || 0);
                 const postpay = (Number(order.postpay) || 0) + (Number(order.postpay2) || 0);
                 const editTitle = order.isEditable ? 'Редактировать' : 'Просмотр';
                 return `<tr data-order-id="${Number(order.id)}">
-                <td><span class="order-no row-link" title="Открыть заказ">#${Number(order.id)}</span><div class="p-sub num">${shiftOrdersEsc(order.created_at)}</div></td>
-                <td>${shiftOrdersEsc(order.client?.name || '—')}<div class="p-sub">${shiftOrdersEsc(order.client_info || '')}</div></td>
-                <td><div class="p-name">${shiftOrdersEsc(products.map(product => product.name).join(', ') || '—')}</div>${photos ? `<div class="photos-preview">${photos}</div>` : ''}</td>
+                <td><span class="order-no row-link" title="Открыть заказ">#${Number(order.id)}</span><div class="p-sub num">${ui.esc(order.created_at)}</div></td>
+                <td>${ui.esc(order.client?.name || '—')}<div class="p-sub">${ui.esc(order.client_info || '')}</div></td>
+                <td><div class="p-name">${ui.esc(products.map(product => product.name).join(', ') || '—')}</div>${photos ? `<div class="photos-preview">${photos}</div>` : ''}</td>
                 <td class="num">${shiftOrdersMoney(prepay)}</td>
                 <td class="num">${shiftOrdersMoney(postpay)}</td>
-                <td class="comment-cell">${order.comment ? shiftOrdersEsc(order.comment) : '<span class="muted">—</span>'}</td>
+                <td class="comment-cell">${order.comment ? ui.esc(order.comment) : '<span class="muted">—</span>'}</td>
                 <td class="total-status-cell">
                     <div class="total-status-wrapper">
                         <strong class="num">${Math.round(Number(order.total) || 0).toLocaleString('ru-RU')}&nbsp;₴</strong>
                         ${debt > 0 ? `<span class="order-debt">долг ${Math.round(debt).toLocaleString('ru-RU')}&nbsp;₴</span>` : ''}
-                        <span class="status-badge${shiftOrdersStatusClass(order.status)}">${shiftOrdersEsc(order.status)}</span>
+                        <span class="status-badge${shiftOrdersStatusClass(order.status)}">${ui.esc(order.status)}</span>
                     </div>
                 </td>
-                ${order.shift ? `<td>${shiftOrdersEsc(order.warehouse_name)}</td>` : ''}
+                ${order.shift ? `<td>${ui.esc(order.warehouse_name)}</td>` : ''}
                 <td class="actions-cell">
                     <div class="actions-wrapper">
                         <button class="btn btn-icon btn-secondary" onclick="window.showUniversalModal('orders',${Number(order.id)})" title="${editTitle}"></button>

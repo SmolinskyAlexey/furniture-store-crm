@@ -8,36 +8,26 @@ use System\Core;
 class ClientSources extends _Base_ {
 
 	public static $tableSettingsKey = 'client_sources';
-	public static $current_object   = 'client_sources';
 
 	protected const MODEL_CLASS = \Models\ClientSources::class;
+	protected const PAGE_ID = 'client-sources-page';
+
+	protected const COLUMNS = [
+		'id'            => 'id',
+		'name'          => 'name',
+		'sorting_order' => 'sorting_order',
+		'is_active'     => 'is_active',
+		'clients_count' => 'clients_count',
+		'orders_count'  => 'orders_count',
+		'orders_sum'    => 'orders_sum',
+		'actions'       => 'actions',
+	];
 
 	public function __construct()
 	{
 		\System\Template::$createBtn = true;
 	}
 
-	public static function getTableHead($only_values = false, $show_all = false, $filters = [])
-	{
-		$table_head = array();
-		$table_head['id']            = array('name' => 'id',            'column_td' => 'id');
-		$table_head['name']          = array('name' => 'name',          'column_td' => 'name');
-		$table_head['sorting_order'] = array('name' => 'sorting_order', 'column_td' => 'sorting_order');
-		$table_head['is_active']     = array('name' => 'is_active',     'column_td' => 'is_active');
-		$table_head['clients_count'] = array('name' => 'clients_count', 'column_td' => 'clients_count');
-		$table_head['orders_count']  = array('name' => 'orders_count',  'column_td' => 'orders_count');
-		$table_head['orders_sum']    = array('name' => 'orders_sum',    'column_td' => 'orders_sum');
-		$table_head['actions']       = array('name' => 'actions',       'column_td' => 'actions');
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-	}
-
-	public function list(): void
-	{
-		$data = self::getDataForTemplate_List();
-		$data['page-id'] = 'client-sources-page';
-		Core::$template_obj->loadTemplate('_default_', $data);
-		Core::$template_obj->showHtml();
-	}
 
 	/** @return array{name:string,sorting_order:int,is_active:int} the posted fields, cleaned */
 	private static function postedFields(): array

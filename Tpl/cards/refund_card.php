@@ -23,8 +23,6 @@ else {
 ?>
 
 
-
-
 <div class="modal fade" id="<?php echo $modal_id; ?>" tabindex="-1" role="dialog" aria-labelledby="refundModalTitle" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <form id="refund_form" class="shift-modal modal-content">
@@ -95,9 +93,8 @@ else {
 										<?php
 						 $refund_item_id = ($product['refund_item_id'] ?? '0');
 										?>
-										
-									
-									
+
+
                                         <td>
                                             <div class="product-card" data-id="<?php echo $product['product_id'] ?? ''; ?>">
 												
@@ -212,10 +209,6 @@ else {
 							
                         </div>
 
-						
-
-						
-						
 
 <!--                        <div class="form-group">-->
 <!--                            <label class="form-label">Тип возврата</label>-->
@@ -227,11 +220,8 @@ else {
 <!--                                --><?php //endforeach; ?>
 <!--                            </div>-->
 <!--                        </div>-->
-						
-						
-						
-						
-						
+
+
                         <div class="form-group">
                             <label class="form-label"><?php echo \System\Lang::getText('refund_reason_comment'); ?></label>
                             <textarea class="form-input"
@@ -244,10 +234,8 @@ else {
                     </div>
                 </div>
             </div>
-			
-			
-			
-			
+
+
             <div class="modal-footer row aic jcsb">
 			
 				<?php
@@ -256,11 +244,10 @@ else {
 					echo '<button type="button" id="delete_button" class="btn btn-danger" onclick="window.universalHandleObjectDelete(\'refunds\',' . (int)$data['id'] . ')">Удалить</button>';
 				}
 				?>
-				
-				
-				
+
+
 				<?php if (!$is_new): ?>
-					<div style="display: flex; gap: 12px;">
+					<div>
 				<?php endif; ?>
 
 					<?php
@@ -284,7 +271,6 @@ else {
 					</div>
 				<?php endif; ?>
 
-				
 
                 <input type="hidden" name="order_id" value="<?php echo ($data['order_id']??0); ?>"    />
                 <input type="hidden" name="action"   value="<?php echo $is_new ? 'add' : 'edit'; ?>"  />
@@ -298,22 +284,5 @@ else {
 		</form>
     </div>
 </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 

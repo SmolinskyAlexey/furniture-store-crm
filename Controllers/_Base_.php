@@ -6,23 +6,14 @@ class _Base_ {
 	
 	public static $tableSettingsKey = '';
 
+	protected const PAGE_ID     = 'defaultPage';
+	protected const TABLE_CLASS = 'default-table';
+	/** Колонки списка: ключ строки => ключ подписи в langs */
+	protected const COLUMNS     = [];
+	/** Поля строки, которые не отдаём в браузер */
+	protected const HIDDEN_KEYS = [];
 
 
-
-	//===========================================
-	public static function shortClassName()
-	{
-		return basename(static::fullClassName());
-	}
-	public static function fullClassName()
-	{
-		return strtr(get_called_class(), "\\", "/");
-	}
-	
-	
-	
-	
-	
 	//===========================================
 	public function ajax()
 	{
@@ -30,44 +21,23 @@ class _Base_ {
 		if (!isset($_POST['action'])) {
 			\System\Core::exit('error _POST action');
 		}
-		
-		
-		
-		
+
+
 	}
-	
-	
-	
-	
+
+
 	//===========================================
 	public static function ajaxActionsCommon(): void {
-		
-		
-		
-		
-		
+
+
 		//-------------------------------------------------
 		if ($_POST['action'] == 'get_list') {
 			
 			$offset = (int)($_POST['offset'] ?? 0);
 			$limit  = (int)($_POST['limit'] ?? 20);
 			
-			$resp = static::MODEL_CLASS::getList($offset, $limit, $_POST);			
-			
-			$list = array();
-            foreach ($resp as $key => $value) {				
-				foreach ($value as $colName => $colData) {
-					if($colName == "created_at" || $colName == "updated_at" || $colName == "closed_at" || $colName == 'last_order'){
-						if(!empty($colData)){
-							$colData = date("d.m.Y H:i", strtotime($colData));
-						}
-					}
-					$list[$key][$colName] = $colData;
-				}
-            }
-
 			\System\Response::okJSON([
-				'list'      => $list, 
+				'list'      => array_map([static::class, 'listRow'], (array)static::MODEL_CLASS::getList($offset, $limit, $_POST)),
 				'total_num' => static::MODEL_CLASS::getNumRecords($_POST),
 			]);
 			
@@ -76,14 +46,13 @@ class _Base_ {
 		if ($_POST['action'] == 'get') {// ответ в json
 			$id = (int)($_POST['id'] ?? 0);
             if ($id) {
-				$data = static::MODEL_CLASS::getFullInfo($id);
-				\System\Response::okJSON(['data' => (object)$data]);
+				$data = static::cardData($id);
+				\System\Response::okJSON(['data' => (object)array_diff_key($data, array_flip(static::HIDDEN_KEYS))]);
 			}
 			\System\Response::showJSONError(\System\Lang::getText('error_parametrs'));
 		}
-		
-		
-		
+
+
 		//-------------------------------------------------
 		if ($_POST['action'] == 'load_card') {
 	        
@@ -93,7 +62,7 @@ class _Base_ {
 			
 			
 			$id   = (int) $_POST['id'];
-			$data = (array)static::MODEL_CLASS::getFullInfo($id);
+			$data = static::cardData($id);
 			
 			
 			if ( !empty($id) && empty($data) ) {
@@ -105,9 +74,8 @@ class _Base_ {
 			\System\Core::exit();
 			
 	    }
-		
-		
-		
+
+
 		//-------------------------------------------------
 		if ($_POST['action'] == 'delete') {
 			
@@ -128,107 +96,54 @@ class _Base_ {
 		
 		
 	}
-	
-	
-	
+
+
 	//===========================================
-	public static function getTableHead($only_values = false, $show_all = false, $filters = [])
+	/** Шапка списка из COLUMNS */
+	public static function getTableHead(): array
 	{
-		
-		$table_head = array();
-		
-		$table_head['id'] = array(
-			'name' => 'ID',
-			'column_td' => 'id',
-			'disable_filter_menu' => true,
-			'disable_filter' => true,
-			'width' => 100,
-		);
-		
-		return self::getTableHeadHtml($table_head, $only_values, $show_all);
-		
-	} 
-	
-	public static function getTableHeadHtml($table_head, $only_values = false, $show_all = false)
-	{
-
-		if ($only_values) {
-			$only_value_array = array();
-			foreach ($table_head as $key => $head) {
-				$only_value_array[$key] = $head['name'];
-			}
-			$table_head = $only_value_array;
-		}
-
-		return $table_head;
+		return array_map(fn($name) => ['name' => $name], static::COLUMNS);
 	}
-	
-	
-	
-	
-	
+
+
 	//===========================================
-	public function getDataForTemplate_List()
+	/** Данные шаблона _default_: шапка и фильтры; строки подгружает CRMListPage через get_list */
+	public function getDataForTemplate_List(): array
 	{
-		
-		
-		$filters = [];
-
-		if ( isset($_GET['f']) ) {
-			$filters = array_merge($filters, $_GET['f']);
-		}
-		
-
-		$total = 0;
-		$pagination_info = self::paginationInfoGET();
-		
-		$data = [
-			'tableSettingsKey' 	=> static::$tableSettingsKey,
-			'total'      		=> $total,
-			'table_head' 		=> static::getTableHead(false, false, $filters),
-			'tbl_columns' 		=> [],
-			'page'       		=> $pagination_info['page'],
-			'on_page'    		=> $pagination_info['on_page'],
-			'filters'    		=> $filters,
-			'filters_html'    	=> static::getFilters(),
+		return [
+			'page-id'      => static::PAGE_ID,
+			'table-id'     => static::TABLE_CLASS,
+			'table_head'   => static::getTableHead(),
+			'filters_html' => static::getFilters(),
+			'tbody_html'   => '',
 		];
-		$data["thead_html"] = '';
-		$data["tbody_html"] = '';
+	}
 
+	public function list(): void
+	{
+		\System\Core::$template_obj->loadTemplate('_default_', $this->getDataForTemplate_List());
+		\System\Core::$template_obj->showHtml();
+	}
 
+	/** Данные карточки записи (действия get и load_card) */
+	protected static function cardData(int $id): array
+	{
+		return (array)static::MODEL_CLASS::getFullInfo($id);
+	}
 
-		if (isset($_GET['id'])) {
-
-			if (!empty(static::MODEL_CLASS)) {
-				$className = static::MODEL_CLASS;
-			}
-			else {
-				$className = '\\Models\\' . self::shortClassName(); //modelClassName
-			}
-
-
-			$tmp = (int)$_GET['id'];
-
-			$check = $className::checkItemByID($tmp);
-			if ($check) {
-				$data['open_item'] = $tmp;
+	/** Строка списка для браузера: даты в обычном виде, остальное добавляет контроллер раздела */
+	public static function listRow(array $row): array
+	{
+		$row = array_diff_key($row, array_flip(static::HIDDEN_KEYS));
+		foreach (['created_at', 'updated_at', 'closed_at', 'last_order'] as $key) {
+			if (!empty($row[$key])) {
+				$row[$key] = date('d.m.Y H:i', strtotime($row[$key]));
 			}
 		}
-		
-		return $data;
-	}
-	public function getDataForTemplate_addForm()
-	{
-		return [];
-	}
-	public function getDataForTemplate_editPage()
-	{
-		return [];
+		return $row;
 	}
 
-	
-	
-	
+
 	//===========================================
 	public static function getFilters(){
 		$filters = array(
@@ -331,269 +246,7 @@ class _Base_ {
 	}
 
 
-	public static function getFiltersFromRequest(array $customFilters = [])
-	{
-		if (empty($customFilters)) {
-			if (isset($_POST['filters']) && !empty($_POST['filters'])) {
-
-				// Check if $_POST['filters'] is a string
-				if (is_string($_POST['filters'])) {
-
-					$_POST['filters'] = str_replace('?', '&', $_POST['filters']);
-					parse_str($_POST['filters'], $filters);
-
-					if (isset($filters['f'])) {
-						$filters = array_merge($filters, (array)$filters['f']);
-					}
-				} else {
-					// Handle the case where filters is not a string
-					$filters = [];
-					error_log('Expected filters to be a string, but received: ' . gettype($_POST['filters']));
-				}
-			} else {
-				$filters = [];
-			}
-		} else {
-			$filters = $customFilters;
-		}
-
-		if (!isset($filters['f'])) {
-			$filters['f'] = [];
-		}
-		$filters = (array) $filters;
-
-
-		unset($tmp_filters);
-
-
-		return $filters;
-	}
-	
-	
-	
-	
-	
 	//===========================================
-	public function getPaginationAccordingToAssociatedClass(array $filters = [])
-	{
-		return [];
-		
-		
-		if (!empty(static::MODEL_CLASS)) {
-			$className = static::MODEL_CLASS;
-		}
-		else {
-			$className = '\\Models\\' . self::shortClassName(); //modelClassName
-		}
 
-
-		$pagination_post = self::paginationInfoPOST();
-
-		$pagination = \Helpers\Processing\Data::getPagination(
-			$pagination_post['on_page'],
-			$className::getNumRecords($filters),
-			$pagination_post['page']
-		);
-
-		return $pagination;
-	}
-	
-	public function paginationInfoGET()
-	{
-		$page = 1;
-		$on_page = (int) ($this->getTableSettings()['filters']['on_page'] ?? 20);
-
-		if (isset($_GET['cur_page']) && !empty($_GET['cur_page'])) {
-			$tmp = (int) $_GET['cur_page'];
-			if ($tmp > 0) {
-				$page = $tmp;
-			}
-			unset($tmp);
-		}
-		if (isset($_GET['onpage']) && !empty($_GET['onpage']) && (int) $_GET['onpage'] != $on_page) {
-			$tmp = (int) $_GET['onpage'];
-			if ($tmp > 0) {
-				$on_page = $tmp;
-			}
-			unset($tmp);
-		}
-
-		return ['page' => $page, 'on_page' => $on_page];
-	}
-	public function paginationInfoPOST()
-	{
-		$page = 1;
-		$on_page = (int) ($this->getTableSettings()['filters']['on_page'] ?? 20);
-
-		if (isset($_POST['page']) && !empty($_POST['page'])) {
-			$tmp = (int) $_POST['page'];
-			if ($tmp > 0) {
-				$page = $tmp;
-			}
-			unset($tmp);
-		}
-
-		if (isset($_POST['on_page']) && !empty($_POST['on_page']) && (int)$_POST['on_page'] != $on_page) {
-			$tmp = (int) $_POST['on_page'];
-			if ($tmp > 0) {
-				$on_page = $tmp;
-			}
-			unset($tmp);
-		}
-		return ['page' => $page, 'on_page' => $on_page];
-	}
-	
-	private function getTableSettings(): array {
-		return [];
-	}
-	
-	
-	
-	
-	//===========================================
-	public function getListAccordingToAssociatedClass(array $pagination, array $filters)
-	{
-		return [];
-		
-		
-		if (!empty(static::MODEL_CLASS)) {
-			$className = static::MODEL_CLASS;
-		} else {
-			$className = '\\Models\\' . self::shortClassName(); //modelClassName
-		}
-
-		$pagination_post = self::paginationInfoPOST();
-
-		$list = $className::getList($pagination['db']['start'], $pagination_post['on_page'], $filters);
-
-
-		return $list;
-	}
-
-
-
-	
-	
-	
-	//===========================================
-	public static function setSymbolCheckIcon($item, array $check_array = [])
-	{
-		foreach ($check_array as $check) {
-			$item[$check] = (isset($item[$check]) && $item[$check] == 1 ? '✓' : '');
-		}
-
-		return $item;
-	}
-
-	public static function setFormatedDate($item, array $date_array = [])
-	{
-		foreach ($date_array as $date) {
-			if (isset($item[$date]) && $item[$date]) {
-				$item[$date] = \Helpers\Processing\Dates::formatDateFromDb($item[$date]);
-			}
-		}
-
-		return $item;
-	}
-
-	public static function setDashForEmptyValues($item)
-	{
-		if (isset($item['updt_1c'])) {
-			unset($item['updt_1c']);
-		}
-
-		foreach ($item as $k => $v) {
-			if (!trim('' . $v) || $v == '0000-00-00 00:00:00') {
-				$item[$k] = '-';
-			}
-		}
-
-		return $item;
-	}
-
-	public static function getLinkForOpenDetail($item, $keyForText = 'id')
-	{
-		$id = $item['id'];
-		if (!isset($item['popup'])) {
-			$item['popup'] = '';
-		}
-
-		if (!empty($id)) {
-			$link = '<a class="' . (isset($item['type_popup']) && $item['type_popup'] == 'small' ? 'open_detail_button_small' : 'open_detail_button') . '" data-popup="' . $item['popup'] . '" data-id="' . $id . '" data-url="/ajax/' . static::$tableSettingsKey . '/" href="/' . static::$tableSettingsKey . '/' . $id . '/">' . $item[$keyForText] . '</a>';
-		} else {
-			$link = '-';
-		}
-
-		return $link;
-	}
-
-	/**
-	 * Добавляет элемент после заданного ключа
-	 *
-	 * @param array 	&$table_head 	массив для вставки
-	 * @param string 	$key 			ключ, после которого нужно вставить элемент
-	 * @param string 	$newKey 		ключ нового элемента
-	 * @param array 	$newValue 		значение нового элемента
-	 *
-	 * @return void
-	 */
-	public static function addItemAfterKey(array &$table_head, string $key, string $newKey, array $newValue): void
-	{
-		if (isset($table_head[$key])) {
-			$keys   = (array)array_keys($table_head);
-			$values = (array)array_values($table_head);
-
-			$position = array_search($key, $keys, true);
-
-			if ($position !== false) {
-				array_splice($keys,   $position + 1, 0, $newKey);
-				array_splice($values, $position + 1, 0, [$newValue]);
-			}
-
-			$table_head = array_combine($keys, $values);
-		} else {
-			$table_head[$newKey] = $newValue;
-		}
-	}
-	
-	
-	public static function custom_escape_string($string) {
-	    // Замена специальных символов
-	    $escaped = str_replace(
-	        ["\\", "\0", "\n", "\r", "'", "\"", "\x1a"], // Символы для экранирования
-	        ["\\\\", "\\0", "\\n", "\\r", "\\'", "\\\"", "\\Z"], // Замены
-	        $string
-	    );
-	    return $escaped;
-	}
-	
-	
-	
-	// Функция для выделения совпадений
-	public static function highlightSearchString(array &$data, string $search, array $keys = []): void
-	{
-		
-		if (empty($search)) {
-			return;
-		}
-		
-		// Экранируем поисковый запрос для регулярного выражения
-		$escaped_search = preg_quote($search, '/');
-		
-		// Обходим все текстовые элементы массива
-		foreach ($data as $key => &$value) {
-			
-			if (!is_string($value)) {
-				continue;
-			}
-			
-			// Заменяем совпадения на выделенные
-			if ( empty($keys) || in_array($key, $keys) ) {
-				$value = preg_replace('/(' . $escaped_search . ')/iu', '<mark>$1</mark>', $value);
-			}
-			
-		}
-		
-	}
 
 }

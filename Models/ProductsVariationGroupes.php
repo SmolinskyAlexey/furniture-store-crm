@@ -7,9 +7,8 @@ class ProductsVariationGroupes extends _Base_ {
 	public static string $table_name      = 'products_variation_groupes';
 	public static string $default_sorting = 'vgr.name';
 	public static string $table_alias = '`vgr`';
-	
-	
-	
+
+
 	public static function getList(int $start = 0, int $num = 0, array $filters = []): array {
     
         global $SQL;
@@ -116,7 +115,7 @@ class ProductsVariationGroupes extends _Base_ {
 			
 			if ($k == 'search') {
 				
-				$search = safeString($v);
+				$search = \Helpers\Processing\StringData::safeString($v);
 				
 				if ( !empty($search) ) {
 					
@@ -139,7 +138,7 @@ class ProductsVariationGroupes extends _Base_ {
 			
 			else if ($k == 'ids') {
 				
-				$v = join(', ', getArrayWithIDs($v));
+				$v = join(', ', array_filter(array_map('intval', (array)$v)));
 				
 				if ( !empty($v) ) {
 				  $sql_parts_array[] = ' vgr.id IN ('. $v .') ';
@@ -185,7 +184,7 @@ class ProductsVariationGroupes extends _Base_ {
 				
 				if ( in_array($k, $db_cols) ) {
 					
-					$sql_parts_array[] = '  vgr.`'. $k ."` = '" . $v . "' ";
+					$sql_parts_array[] = 'vgr.'. static::filterSql($k, $v);
 					
 				}
 				
@@ -203,80 +202,5 @@ class ProductsVariationGroupes extends _Base_ {
 		
 	}
 
-	
-	
-	
-	
-	public static function getAttributeValues(int $id, $valKey='val', $exclude_attr_ids=FALSE) {
-		
-		global $SQL;
-
-		// Prepare the exclusion condition if $exclude_attr_ids is TRUE
-		$excludeConditionSqlPart = '';
-		if ($exclude_attr_ids) {
-			
-			$exclude_attr_ids = (array)json_decode(self::getColumnValue('attributes_ids', ['id' => $id]), TRUE);
-			$exclude_attr_ids = join(',', $exclude_attr_ids);
-			
-			if ( !empty($exclude_attr_ids) ) {
-				
-				// Assuming attributes_ids is a JSON or comma-separated string
-				$excludeConditionSqlPart = ' AND pav.attr_id NOT IN ('. $exclude_attr_ids .') ';
-				
-			}
-		}
-		
-		
-		$query = "
-			SELECT 
-				pav.attr_id as attr_id,
-				IF(pav.". $valKey ." IS NOT NULL AND pav.". $valKey ." != '', pav.". $valKey .", pav.val) as val
-			FROM `". \Models\Products::$table_name ."` p
-			JOIN `". self::$table_name ."` vgr ON p.variations_group_id = vgr.id
-			JOIN `". \Models\AttributesValues::$table_name ."` pav ON p.id = pav.product_id
-			WHERE 
-				p.variations_group_id = ". $id ." 
-				AND (
-					(pav.". $valKey ." IS NOT NULL AND pav.". $valKey ." != '') OR 
-					(pav.val IS NOT NULL AND pav.val != '')
-				)
-				". $excludeConditionSqlPart ."
-			GROUP BY pav.attr_id, val
-			ORDER BY pav.attr_id, val
-		";
-
-		$res = $SQL->getAllResults($query);
-
-		// Extract values into a simple array
-		$attributeValues = [];
-		foreach ($res as $row) {
-			$attributeValues[$row['attr_id']][] = $row['val'];
-		}
-
-		return $attributeValues;
-	}
-
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
 
 }
