@@ -307,6 +307,19 @@ window.queries = {
         }, "Ошибка при загрузке источников клиентов");
     },
 
+    getUsersLoginLog: async (offset = 0, limit = 50, filters = {}) => {
+        const formData = CRMFrontend.api.listBody(offset, limit);
+        for (const key of ['search', 'user_id', 'event']) {
+            if (filters[key] && filters[key] !== 'all') {
+                formData.append(key, filters[key]);
+            }
+        }
+        return CRMFrontend.api.json('/ajax/users_login_log/', {
+            method: 'POST',
+            body: formData
+        }, "Ошибка при загрузке журнала входов");
+    },
+
     getServices: async (offset = 0, limit = 10, filters = {}) => {
         const formData = CRMFrontend.api.listBody(offset, limit);
 

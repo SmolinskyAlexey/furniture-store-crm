@@ -87,9 +87,9 @@ namespace {
         try { \Helpers\DbMigrations::statements("$dir/bad.php"); throw new LogicException('accepted'); } catch (UnexpectedValueException $e) {}
 
         // Page: status labels, HTML escaped, missing log table explained
-        $html = \Controllers\RootAdminBlock\DbChangesLog::render([['name' => '<x>', 'status' => 'error', 'executed_at' => null, 'error_message' => '<b>']], false);
+        $html = \Controllers\RootAdminBlock\DbChangesLog::rowsHtml([['name' => '<x>', 'status' => 'error', 'executed_at' => null, 'error_message' => '<b>']]);
         check(str_contains($html, '&lt;x&gt;') && str_contains($html, '&lt;b&gt;') && !str_contains($html, '<b>&lt;'), 'page escapes names and errors');
-        check(str_contains($html, 'ошибка') && str_contains($html, 'Таблицы журнала ещё нет'), 'page shows status and missing table');
+        check(str_contains($html, 'badge-error') && str_contains($html, 'Ошибка'), 'page shows the status badge');
     } finally {
         array_map('unlink', glob("$dir/*.php"));
         rmdir($dir);

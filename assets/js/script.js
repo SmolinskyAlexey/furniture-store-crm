@@ -1,7 +1,7 @@
 
 // Глобальные переменные
 
-let ordersWizard, catalogWizard, shiftsWizard, refundsWizard, clientsWizard, supplierRequestsWizard, writeOffsWizard, stockTransfersWizard, overheadExpenses, categoriesWizard, servicesWizard, clientSourcesWizard, contractorsWizard, reportsWizard;
+let ordersWizard, catalogWizard, shiftsWizard, refundsWizard, clientsWizard, supplierRequestsWizard, writeOffsWizard, stockTransfersWizard, overheadExpenses, categoriesWizard, servicesWizard, clientSourcesWizard, usersLoginLogWizard, contractorsWizard, reportsWizard;
 
 // Инициализация приложения
 
@@ -20,6 +20,7 @@ window.addEventListener('DOMContentLoaded', () => {
     categoriesWizard     = new CategoriesWizard();
     servicesWizard        = new ServicesWizard();
     clientSourcesWizard   = new ClientSourcesWizard();
+    usersLoginLogWizard   = new UsersLoginLogWizard();
     contractorsWizard     = new ContractorsWizard(); 
     reportsWizard         = new ReportsWizard(); 
 

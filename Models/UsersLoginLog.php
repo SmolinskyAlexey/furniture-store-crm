@@ -6,6 +6,7 @@ namespace Models;
 class UsersLoginLog extends _Base_
 {
     public static string $table_name = 'cp_users_login_log';
+    public const SEARCH_KEYS = ['IP', 'device_info'];
 
     /**
      * user_id = 0: такого логина нет. Сам введённый логин не храним: в это поле часто попадает пароль.

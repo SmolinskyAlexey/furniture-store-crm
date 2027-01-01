@@ -32,6 +32,7 @@ namespace {
         '/reports/' => ['role', 'root'], '/ajax/reports/' => ['role', 'root'],
         '/warehouses/' => ['role', 'root'], '/ajax/warehouses/' => ['write_role', 'root'],
         '/client_sources/' => ['role', 'root'], '/ajax/client_sources/' => ['role', 'root'],
+        '/users_login_log/' => ['role', 'root'], '/ajax/users_login_log/' => ['role', 'root'],
         '/debug-log-viewer/clear/' => ['role', 'developer'], '/ajax/import/' => ['role', 'developer'],
         '/refunds/' => ['role', 'admin'], '/supplier_requests/' => ['role', 'admin'],
     ];

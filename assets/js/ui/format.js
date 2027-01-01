@@ -12,6 +12,7 @@ window.ui = {
     names: {
         money: 'Деньги', exchange: 'Обмен', warehouse: 'На склад', delivered: 'Доставлен',
         pending: 'В обработке', 'automatic open': 'Автоматически', 'automatic close': 'Автоматически', received: 'Принят', new: 'Новая', canceled: 'Отменена', cancelled: 'Отменена',
+        login: 'Вход', failed: 'Отказ', logout: 'Выход',
     },
     name(code) {
         return this.names[code] || this.v(code);

@@ -3,6 +3,7 @@
 namespace Controllers\RootAdminBlock;
 
 use Helpers\DbMigrations;
+use System\Core;
 
 /**
  * Root-only page: which db/migrations files are applied, pending or failed.
@@ -11,6 +12,8 @@ use Helpers\DbMigrations;
  */
 class DbChangesLog extends \Controllers\_Base_
 {
+	public static $tableSettingsKey = 'db_changes_log';
+
 	public function __construct()
 	{
 		if ( empty(\System\Auth::$auth_user["isRootAdmin"]) ) {
@@ -18,37 +21,39 @@ class DbChangesLog extends \Controllers\_Base_
 		}
 	}
 
+	public static function getTableHead($only_values = false, $show_all = false, $filters = [])
+	{
+		$table_head = array();
+		$table_head['name']          = array('name' => 'name',    'column_td' => 'name');
+		$table_head['status']        = array('name' => 'status',  'column_td' => 'status');
+		$table_head['executed_at']   = array('name' => 'date',    'column_td' => 'executed_at');
+		$table_head['error_message'] = array('name' => 'comment', 'column_td' => 'error_message');
+		return self::getTableHeadHtml($table_head, $only_values, $show_all);
+	}
+
 	public function list(): void
 	{
 		global $SQL;
-		$rows = DbMigrations::status($SQL, PATH . '/db/migrations');
-		$logExists = DbMigrations::logRows($SQL) !== null;
-
-		\System\Core::$template_obj->content = self::render($rows, $logExists);
-		\System\Core::$template_obj->showHtml();
+		Core::$template_obj->loadTemplate('_default_', [
+			'page-id'    => 'db-changes-log-page',
+			'table_head' => self::getTableHead(),
+			'tbody_html' => self::rowsHtml(array_reverse(DbMigrations::status($SQL, PATH . '/db/migrations'))),
+		]);
+		Core::$template_obj->showHtml();
 	}
 
-	public static function render(array $rows, bool $logExists): string
+	public static function rowsHtml(array $rows): string
 	{
-		$labels = ['success' => 'применена', 'error' => 'ошибка', 'pending' => 'не применена'];
-		$colors = ['success' => '#1e7e34', 'error' => '#c82333', 'pending' => '#b8860b'];
-		$html  = '<div class="db-changes-log" style="padding:15px">';
-		$html .= '<p>Миграции из <code>db/migrations</code>. Запуск: <code>php db/migrations.php --dry_run</code>, затем без <code>--dry_run</code>; '
-			. 'из браузера — форма <code>/db/migrations.php</code> (POST, ключ <code>MIGRATIONS_HTTP_KEY</code> из .env).</p>';
-		if (!$logExists) {
-			$html .= '<p><b>Таблицы журнала ещё нет:</b> она создаётся при первом запуске миграций.</p>';
-		}
-		$html .= '<table class="table"><thead><tr><th>Миграция</th><th>Статус</th><th>Когда</th><th>Ошибка</th></tr></thead><tbody>';
+		$badges = ['success' => ['finished', 'Применена'], 'error' => ['error', 'Ошибка'], 'pending' => ['pending', 'Не применена']];
+		$html = '';
 		foreach ($rows as $row) {
-			$status = (string)$row['status'];
+			[$class, $label] = $badges[$row['status']];
+			$date = empty($row['executed_at']) ? '—' : date('d.m.Y H:i', strtotime($row['executed_at']));
 			$html .= '<tr><td>' . htmlspecialchars($row['name'], ENT_QUOTES) . '</td>'
-				. '<td style="color:' . ($colors[$status] ?? '#000') . '">' . htmlspecialchars($labels[$status] ?? $status, ENT_QUOTES) . '</td>'
-				. '<td>' . htmlspecialchars((string)$row['executed_at'], ENT_QUOTES) . '</td>'
-				. '<td>' . htmlspecialchars((string)$row['error_message'], ENT_QUOTES) . '</td></tr>';
+				. '<td><span class="badge badge-' . $class . '">' . $label . '</span></td>'
+				. '<td>' . $date . '</td>'
+				. '<td>' . htmlspecialchars($row['error_message'] ?? '—', ENT_QUOTES) . '</td></tr>';
 		}
-		if ($rows === []) {
-			$html .= '<tr><td colspan="4">Файлов миграций нет.</td></tr>';
-		}
-		return $html . '</tbody></table></div>';
+		return $html;
 	}
 }

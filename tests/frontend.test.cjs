@@ -76,6 +76,7 @@ const pages=[
     ['StockTransfersWizard','StockTransfers','getStockTransfers','currentStockTransfersPage'],
     ['SupplierRequestsWizard','SupplierRequests','getSupplierRequests','currentSupplierRequestsPage'],
     ['WriteOffsWizard','WriteOffs','getWriteOffs','currentWriteOffsPage'],
+    ['UsersLoginLogWizard','UsersLoginLog','getUsersLoginLog','currentUsersLoginLogPage'],
     ['CatalogWizard','Catalog','searchProductsQuery','currentProductsPage'],
 ];
 
